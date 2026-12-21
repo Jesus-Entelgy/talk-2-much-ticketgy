@@ -1,0 +1,386 @@
+<title>Mapa de flujo Ticketgy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Layout: una columna de lectura (~760px) con figuras anchas que se salen hasta 1180px. Carbono primero, claro como alternativa. */
+  :root{
+    color-scheme:dark;
+    --bg:#0b0c0e; --surface:#131418; --node:#17191d; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.22);
+    --fg:#ececee; --muted:#8c919a; --accent:#a9bdd4; --accent-soft:rgba(169,189,212,.12); --ai:#cfae6c;
+    --ok:#7fbf75; --warn:#d8b25a; --bad:#ec5b50;
+    --display:'Inter Tight','Inter',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+    color-scheme:light;
+    --bg:#f6f6f4; --surface:#ffffff; --node:#ffffff; --line:rgba(20,22,26,.09); --line-strong:rgba(20,22,26,.3);
+    --fg:#16181c; --muted:#646a73; --accent:#3d5f86; --accent-soft:rgba(61,95,134,.09); --ai:#93702a;
+    --ok:#3f8a35; --warn:#9a7413; --bad:#c23b31;
+  }}
+  :root[data-theme="light"]{
+    color-scheme:light;
+    --bg:#f6f6f4; --surface:#ffffff; --node:#ffffff; --line:rgba(20,22,26,.09); --line-strong:rgba(20,22,26,.3);
+    --fg:#16181c; --muted:#646a73; --accent:#3d5f86; --accent-soft:rgba(61,95,134,.09); --ai:#93702a;
+    --ok:#3f8a35; --warn:#9a7413; --bad:#c23b31;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+       padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .wrap{max-width:1180px;margin:0 auto;padding-block:56px 96px}
+  .read{max-width:760px}
+  h1,h2,h3{font-family:var(--display);letter-spacing:-.025em;text-wrap:balance;margin:0}
+  h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.05;font-weight:600}
+  h2{font-size:1.65rem;font-weight:600;margin-bottom:12px}
+  h3{font-size:1.1rem;font-weight:600}
+  p{margin:0}
+  .eyebrow{font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .lead{color:var(--muted);font-size:1.1rem;margin-top:16px}
+  .stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+  .stack span{font-family:var(--mono);font-size:.78rem;border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--muted)}
+  code,.mono{font-family:var(--mono);font-size:.86em}
+  code{background:var(--accent-soft);color:var(--fg);padding:1px 6px;border-radius:4px}
+  section{margin-top:72px;display:flex;flex-direction:column;gap:18px}
+  .muted{color:var(--muted)}
+
+  figure{margin:8px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}
+  .scroll{overflow-x:auto}
+  figure svg{display:block;width:100%;height:auto;min-width:860px;color:var(--fg)}
+  figure.small svg{min-width:640px}
+  figcaption{font-size:.9rem;color:var(--muted);margin-top:16px;max-width:760px}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;font-size:.82rem;color:var(--muted);margin-top:14px}
+  .legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle;border:1.5px solid var(--line-strong)}
+  .legend i.ai{border-color:var(--ai)} .legend i.key{border-color:var(--accent);background:var(--accent-soft)} .legend i.actor{border-radius:6px;background:var(--line)}
+
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;counter-reset:s}
+  .step{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--surface);display:flex;flex-direction:column;gap:10px;min-width:0}
+  .step header{display:flex;align-items:baseline;gap:12px}
+  .step header b{font-family:var(--mono);font-size:.8rem;color:var(--accent);font-weight:500}
+  .step ul{margin:0;padding-left:18px;color:var(--muted);font-size:.93rem;display:flex;flex-direction:column;gap:4px}
+  .step ul li::marker{color:var(--line-strong)}
+  .step .ep{display:flex;flex-wrap:wrap;gap:6px}
+  .ep code{font-size:.74rem;background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .tag-ai{font-family:var(--mono);font-size:.68rem;color:var(--ai);border:1px solid var(--ai);border-radius:4px;padding:0 5px;margin-left:auto}
+
+  table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+  th{font-weight:500;text-align:left;color:var(--muted);font-size:.78rem;padding:10px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  .tbl{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--surface);min-width:0}
+  .card h3{margin-bottom:8px}
+  .card p,.card li{color:var(--muted);font-size:.93rem}
+  .card ul{margin:0;padding-left:18px}
+  footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+  @media (max-width:720px){.two{grid-template-columns:1fr}.wrap{padding-block:32px 64px}figure{padding:14px}}
+</style>
+
+<div class="wrap">
+  <header class="read">
+    <div class="eyebrow">Documentación técnica · v1</div>
+    <h1 style="margin-top:14px">Cómo fluye un ticket en Ticketgy</h1>
+    <p class="lead">Del mensaje del usuario al ticket cerrado y valorado: qué piezas intervienen, qué decide la IA, qué decide el código y qué queda guardado en cada paso.</p>
+    <div class="stack"><span>Python · http.server</span><span>SQLite</span><span>Claude Haiku 5.5</span><span>HTML + JS sin framework</span><span>localhost:5173</span></div>
+  </header>
+
+  <!-- ================= MAPA CONCEPTUAL ================= -->
+  <section>
+    <div class="read">
+      <div class="eyebrow">01 · Visión general</div>
+      <h2 style="margin-top:8px">Mapa conceptual del producto</h2>
+      <p class="muted">Tres actores (usuario, técnico y responsable) alrededor de un único objeto: el ticket. La IA interviene en dos puntos: al conversar con el usuario y al comparar tickets para detectar incidencias masivas.</p>
+    </div>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 1290 600" role="img" aria-label="Mapa conceptual: el usuario conversa con la IA, que propone un borrador; al confirmarlo nace el ticket, que se asigna a un técnico y se compara con otros para detectar incidentes masivos. El técnico registra eventos que llegan al usuario como avisos; el usuario responde, confirma o reabre. El responsable consulta las métricas.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="Inter, system-ui, sans-serif" font-size="12" fill="currentColor">
+          <!-- Aristas -->
+          <g stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+            <line x1="220" y1="68" x2="286" y2="68"/>
+            <line x1="480" y1="68" x2="546" y2="68"/>
+            <line x1="740" y1="68" x2="806" y2="68"/>
+            <line x1="1000" y1="68" x2="1066" y2="68"/>
+            <line x1="1165" y1="96" x2="1165" y2="196"/>
+            <line x1="905" y1="96" x2="905" y2="196"/>
+            <line x1="905" y1="256" x2="905" y2="356"/>
+            <line x1="1000" y1="388" x2="1066" y2="388"/>
+            <line x1="810" y1="388" x2="744" y2="388"/>
+            <line x1="550" y1="388" x2="484" y2="388"/>
+            <line x1="385" y1="360" x2="385" y2="260"/>
+            <path d="M125 96 V228 H286"/>
+            <path d="M480 228 H645 V356"/>
+            <line x1="645" y1="416" x2="645" y2="516"/>
+            <path d="M1165 416 V548 H744"/>
+            <line x1="480" y1="548" x2="546" y2="548"/>
+            <path d="M905 40 V16 H385 V36" stroke-dasharray="4 4"/>
+          </g>
+          <!-- Etiquetas de aristas -->
+          <g fill="currentColor" fill-opacity=".7" font-size="11.5">
+            <text x="253" y="60" text-anchor="middle">cuenta</text>
+            <text x="513" y="60" text-anchor="middle">propone</text>
+            <text x="773" y="60" text-anchor="middle">confirma</text>
+            <text x="1033" y="60" text-anchor="middle">compara</text>
+            <text x="1175" y="146">≥ 3 personas</text>
+            <text x="1175" y="161">en 4 h</text>
+            <text x="915" y="152">categoría</text>
+            <text x="915" y="312">menor carga</text>
+            <text x="1033" y="380" text-anchor="middle">responde</text>
+            <text x="777" y="380" text-anchor="middle">registra</text>
+            <text x="517" y="380" text-anchor="middle">cada 15 s</text>
+            <text x="375" y="304" text-anchor="end">si Resuelto</text>
+            <text x="140" y="220">contesta</text>
+            <text x="655" y="290">cierra o reabre</text>
+            <text x="655" y="472">agrega</text>
+            <text x="960" y="540" text-anchor="middle">cumplimiento</text>
+            <text x="513" y="540" text-anchor="middle">consulta</text>
+            <text x="645" y="11" text-anchor="middle">la IA lee el estado de los tickets del usuario</text>
+          </g>
+
+          <!-- Nodos: actores -->
+          <g>
+            <rect x="30" y="40" width="190" height="56" rx="28" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".3"/>
+            <text x="125" y="73" text-anchor="middle" font-weight="600" font-size="13.5">Usuario</text>
+            <rect x="810" y="360" width="190" height="56" rx="28" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".3"/>
+            <text x="905" y="393" text-anchor="middle" font-weight="600" font-size="13.5">Técnico</text>
+            <rect x="290" y="520" width="190" height="56" rx="28" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".3"/>
+            <text x="385" y="553" text-anchor="middle" font-weight="600" font-size="13.5">Responsable</text>
+          </g>
+          <!-- Nodos: IA -->
+          <g fill="var(--node)" stroke="var(--ai)" stroke-width="1.4">
+            <rect x="290" y="40" width="190" height="56" rx="10"/>
+            <rect x="1070" y="40" width="190" height="56" rx="10"/>
+          </g>
+          <text x="385" y="64" text-anchor="middle" font-weight="600">Chat con IA</text>
+          <text x="385" y="81" text-anchor="middle" fill-opacity=".6" font-size="11">Haiku · /api/chat</text>
+          <text x="1165" y="64" text-anchor="middle" font-weight="600">Detección de incidentes</text>
+          <text x="1165" y="81" text-anchor="middle" fill-opacity=".6" font-size="11">match_incident</text>
+          <!-- Nodo clave -->
+          <rect x="810" y="40" width="190" height="56" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+          <text x="905" y="64" text-anchor="middle" font-weight="600" font-size="14">Ticket</text>
+          <text x="905" y="81" text-anchor="middle" fill-opacity=".6" font-size="11">INC-0000 · tickets</text>
+          <!-- Nodos: sistema -->
+          <g fill="var(--node)" stroke="currentColor" stroke-opacity=".3">
+            <rect x="550" y="40" width="190" height="56" rx="10"/>
+            <rect x="1070" y="200" width="190" height="56" rx="10"/>
+            <rect x="810" y="200" width="190" height="56" rx="10"/>
+            <rect x="1070" y="360" width="190" height="56" rx="10"/>
+            <rect x="550" y="360" width="190" height="56" rx="10"/>
+            <rect x="290" y="360" width="190" height="56" rx="10"/>
+            <rect x="290" y="200" width="190" height="56" rx="10"/>
+            <rect x="550" y="520" width="190" height="56" rx="10"/>
+          </g>
+          <g text-anchor="middle">
+            <text x="645" y="64" font-weight="600">Borrador de ticket</text>
+            <text x="645" y="81" fill-opacity=".6" font-size="11">conversations.draft</text>
+            <text x="1165" y="224" font-weight="600">Incidente masivo</text>
+            <text x="1165" y="241" fill-opacity=".6" font-size="11">IM-0000 · incidents</text>
+            <text x="905" y="224" font-weight="600">Asignación automática</text>
+            <text x="905" y="241" fill-opacity=".6" font-size="11">pick_technician</text>
+            <text x="1165" y="384" font-weight="600">Plazos (SLA)</text>
+            <text x="1165" y="401" fill-opacity=".6" font-size="11">compute_sla</text>
+            <text x="645" y="384" font-weight="600">Historial de eventos</text>
+            <text x="645" y="401" fill-opacity=".6" font-size="11">ticket_events</text>
+            <text x="385" y="384" font-weight="600">Avisos</text>
+            <text x="385" y="401" fill-opacity=".6" font-size="11">/api/notifications</text>
+            <text x="385" y="224" font-weight="600">Respuesta y cierre</text>
+            <text x="385" y="241" fill-opacity=".6" font-size="11">reply · confirm · rate</text>
+            <text x="645" y="544" font-weight="600">Panel de métricas</text>
+            <text x="645" y="561" fill-opacity=".6" font-size="11">/api/stats</text>
+          </g>
+        </g>
+      </svg>
+      </div>
+      <div class="legend"><span><i class="actor"></i>Persona</span><span><i class="ai"></i>Interviene Claude Haiku</span><span><i class="key"></i>Objeto central</span><span><i></i>Lógica del servidor</span></div>
+      <figcaption>La rama izquierda es la conversación del usuario; la columna central, el trabajo del técnico; la derecha, lo que el sistema calcula solo (incidentes y plazos). Todo lo que pasa a un ticket queda en <code>ticket_events</code>, y de ahí salen los avisos y las métricas.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ================= ESTADOS ================= -->
+  <section>
+    <div class="read">
+      <div class="eyebrow">02 · Ciclo de vida</div>
+      <h2 style="margin-top:8px">Estados de un ticket</h2>
+      <p class="muted">Cuatro estados. El técnico mueve el ticket hacia delante; solo el usuario puede cerrarlo o devolverlo a Abierto desde Resuelto.</p>
+    </div>
+    <figure class="small">
+      <div class="scroll">
+      <svg viewBox="0 0 900 240" role="img" aria-label="Estados: Abierto pasa a En curso y a Resuelto por acción del técnico. Desde Resuelto, el usuario confirma y pasa a Cerrado con valoración, o dice que sigue fallando y vuelve a Abierto.">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="Inter, system-ui, sans-serif" font-size="12" fill="currentColor">
+          <g stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" fill="none" marker-end="url(#ar2)">
+            <line x1="200" y1="86" x2="246" y2="86"/>
+            <line x1="420" y1="86" x2="466" y2="86"/>
+            <line x1="640" y1="86" x2="686" y2="86"/>
+            <path d="M555 112 V190 H115 V116" stroke="var(--bad)" stroke-opacity=".8"/>
+          </g>
+          <g fill-opacity=".7" font-size="11.5" text-anchor="middle">
+            <text x="223" y="76">técnico</text>
+            <text x="443" y="76">técnico</text>
+            <text x="663" y="54">usuario:</text>
+            <text x="663" y="68">«sí funciona»</text>
+            <text x="335" y="208" fill="var(--bad)" fill-opacity="1">usuario: «sigue fallando» → reabre con comentario</text>
+          </g>
+          <g stroke-width="1.4">
+            <rect x="30" y="60" width="170" height="52" rx="10" fill="var(--node)" stroke="var(--warn)"/>
+            <rect x="250" y="60" width="170" height="52" rx="10" fill="var(--node)" stroke="var(--accent)"/>
+            <rect x="470" y="60" width="170" height="52" rx="10" fill="var(--node)" stroke="var(--ok)"/>
+            <rect x="690" y="60" width="170" height="52" rx="10" fill="var(--node)" stroke="currentColor" stroke-opacity=".35"/>
+          </g>
+          <g text-anchor="middle" font-weight="600" font-size="13.5">
+            <text x="115" y="91">Abierto</text>
+            <text x="335" y="91">En curso</text>
+            <text x="555" y="91">Resuelto</text>
+            <text x="775" y="91">Cerrado</text>
+          </g>
+          <g text-anchor="middle" fill-opacity=".6" font-size="11">
+            <text x="555" y="132">la IA pregunta si funciona</text>
+            <text x="775" y="132">valoración 1–5 ★</text>
+          </g>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Los estados abiertos a efectos de carga y plazos son Abierto y En curso. Al reabrir se guarda primero el cambio de estado y después el evento <code>reopened</code>, para que el panel técnico marque «Responde el usuario».</figcaption>
+    </figure>
+  </section>
+
+  <!-- ================= FASES ================= -->
+  <section>
+    <div class="read">
+      <div class="eyebrow">03 · Paso a paso</div>
+      <h2 style="margin-top:8px">Las siete fases del flujo</h2>
+      <p class="muted">En el orden en que ocurren. Cada fase indica qué la dispara, qué hace el servidor y qué rutas usa.</p>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <header><b>1</b><h3>Conversación</h3><span class="tag-ai">IA</span></header>
+        <ul>
+          <li>El usuario escribe y puede adjuntar hasta 3 capturas (se reducen a 1568 px).</li>
+          <li>El navegador manda solo el mensaje nuevo; la conversación vive en <code>conversations</code> y sobrevive a recargas.</li>
+          <li>Haiku recibe el hilo, los tickets del usuario (sin notas internas) y los incidentes activos.</li>
+          <li>Responde en JSON con esquema fijo: <code>reply</code>, <code>ready</code>, <code>ticket</code>, <code>incident_code</code>, <code>reply_to_ticket</code>, <code>resolution_feedback</code>.</li>
+        </ul>
+        <div class="ep"><code>POST /api/chat</code><code>GET /api/conversation</code><code>POST /api/conversation/reset</code></div>
+      </article>
+      <article class="step">
+        <header><b>2</b><h3>Apertura del ticket</h3></header>
+        <ul>
+          <li>Con <code>ready: true</code> la IA entrega el borrador: título, resumen, categoría, prioridad, impacto, sistema, error, desde cuándo y pasos probados.</li>
+          <li>El usuario lo confirma o pide cambios. Al confirmar, se valida, se guardan capturas y transcripción, y la conversación se cierra.</li>
+          <li>Eventos <code>created</code> y <code>assigned</code>.</li>
+        </ul>
+        <div class="ep"><code>POST /api/tickets</code></div>
+      </article>
+      <article class="step">
+        <header><b>3</b><h3>Asignación automática</h3></header>
+        <ul>
+          <li>Se elige el técnico activo especialista en la categoría con menos tickets Abiertos o En curso.</li>
+          <li>Si nadie cubre la categoría, el técnico activo con menos carga.</li>
+          <li>Si el ticket se une a un incidente, hereda su técnico.</li>
+        </ul>
+        <div class="ep"><code>pick_technician()</code></div>
+      </article>
+      <article class="step">
+        <header><b>4</b><h3>Incidentes masivos</h3><span class="tag-ai">IA</span></header>
+        <ul>
+          <li>Tras abrir, Haiku compara el ticket con los incidentes activos y con los tickets abiertos de otras personas en las últimas 4 horas (si falla, hay una heurística de respaldo).</li>
+          <li>Si encaja en un incidente, se une. Si hay 3 personas distintas con lo mismo, se crea uno nuevo.</li>
+          <li>Todos los tickets del grupo suben a la prioridad más alta del grupo.</li>
+          <li>Si la IA ya lo detectó en el chat, el usuario se une con un botón.</li>
+        </ul>
+        <div class="ep"><code>detect_incident()</code><code>POST /api/tech/incidents/:id/update</code><code>…/resolve</code></div>
+      </article>
+      <article class="step">
+        <header><b>5</b><h3>Trabajo del técnico</h3></header>
+        <ul>
+          <li>Cambia el estado, escribe notas para el usuario o internas (solo técnicos) y reasigna.</li>
+          <li>La primera nota o cambio de estado visible cuenta como primera respuesta para el plazo.</li>
+          <li>Las notas internas nunca llegan al usuario ni a la IA.</li>
+        </ul>
+        <div class="ep"><code>GET /api/tech/tickets</code><code>POST …/status</code><code>POST …/notes</code><code>POST …/assign</code></div>
+      </article>
+      <article class="step">
+        <header><b>6</b><h3>Seguimiento del usuario</h3><span class="tag-ai">IA</span></header>
+        <ul>
+          <li>El chat consulta avisos cada 15 s (el panel técnico, cada 20 s) y los marca como vistos.</li>
+          <li>El usuario puede preguntar a la IA por sus tickets o contestar al técnico; la IA reenvía la respuesta como evento <code>reply</code>.</li>
+        </ul>
+        <div class="ep"><code>GET /api/notifications</code><code>POST /api/notifications/seen</code><code>POST /api/tickets/:id/reply</code></div>
+      </article>
+      <article class="step">
+        <header><b>7</b><h3>Cierre y valoración</h3></header>
+        <ul>
+          <li>Con el ticket en Resuelto, el chat pregunta si funciona.</li>
+          <li><b>Sí</b>: pasa a Cerrado y se puede valorar de 1 a 5 con comentario. <b>No</b>: vuelve a Abierto con el comentario.</li>
+          <li>El responsable ve satisfacción, reabiertos, plazos y carga en el panel de métricas.</li>
+        </ul>
+        <div class="ep"><code>POST /api/tickets/:id/confirm</code><code>POST …/rate</code><code>GET /api/stats</code></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= SLA ================= -->
+  <section>
+    <div class="read">
+      <div class="eyebrow">04 · Reglas</div>
+      <h2 style="margin-top:8px">Plazos por prioridad</h2>
+      <p class="muted">Se cuentan desde la creación del ticket. Mientras no haya primera respuesta corre el plazo de respuesta; después, el de resolución. Un ticket resuelto cumple si se resolvió antes del límite.</p>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Prioridad</th><th>Primera respuesta</th><th>Resolución</th><th>Ejemplo típico</th></tr></thead>
+        <tbody>
+          <tr><td><span class="dot" style="background:var(--bad)"></span>Crítica</td><td>1 h</td><td>4 h</td><td class="muted">Caída que afecta a toda la empresa</td></tr>
+          <tr><td><span class="dot" style="background:#ea8a5c"></span>Alta</td><td>4 h</td><td>8 h</td><td class="muted">Bloquea el trabajo de una persona</td></tr>
+          <tr><td><span class="dot" style="background:var(--warn)"></span>Media</td><td>8 h</td><td>24 h</td><td class="muted">Molesta, pero hay alternativa</td></tr>
+          <tr><td><span class="dot" style="background:var(--ok)"></span>Baja</td><td>24 h</td><td>72 h</td><td class="muted">Consultas y peticiones menores</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= DATOS Y ACCESOS ================= -->
+  <section>
+    <div class="read">
+      <div class="eyebrow">05 · Arquitectura</div>
+      <h2 style="margin-top:8px">Datos y permisos</h2>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>Tablas (SQLite)</h3>
+        <ul>
+          <li><code>users</code>: personas y su rol (<span class="mono">user</span>, <span class="mono">technician</span>, <span class="mono">manager</span>); contraseña con scrypt.</li>
+          <li><code>sessions</code>: cookie HttpOnly SameSite=Lax.</li>
+          <li><code>conversations</code>: hilo activo, borrador e incidente sugerido.</li>
+          <li><code>tickets</code>: campos del borrador, estado, técnico, incidente y valoración.</li>
+          <li><code>ticket_events</code>: historial; <span class="mono">seen</span> para avisos, <span class="mono">internal</span> para notas privadas.</li>
+          <li><code>technicians</code> y <code>technician_categories</code>: equipo y especialidades.</li>
+          <li><code>incidents</code> y <code>attachments</code>: incidentes masivos y capturas.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Quién ve qué</h3>
+        <ul>
+          <li><b>Usuario</b>: su chat, sus tickets, sus capturas y sus avisos. Nunca las notas internas.</li>
+          <li><b>Técnico</b>: panel técnico con todos los tickets, incidentes y notas internas, y el panel de métricas.</li>
+          <li><b>Responsable</b>: el panel de métricas. Las rutas <code>/api/tech/*</code> son solo para técnicos.</li>
+          <li>Un usuario normal recibe 403 en <code>/api/tech/*</code> y en <code>/api/stats</code>.</li>
+          <li>Sin clave de Anthropic en <code>.env</code>, el chat funciona en modo demostración.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Basado en el código de <span class="mono">server.py</span>, <span class="mono">ai.py</span> y <span class="mono">schema.sql</span> a 25 de noviembre de 2026.</footer>
+</div>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ticketgy</title>
+<meta name="description" content="ticketgy: abre tickets de soporte conversando con una IA.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sand:#ece2cf;
+    --ink:#1d1a16;
+    --muted:#6b6255;
+    --line:rgba(29,26,22,.12);
+    --glass:rgba(247,242,232,.62);
+    --sea:#2f8f9d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--sand);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  #beach{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  /* Nav */
+  nav{position:fixed;top:0;left:0;right:0;z-index:10}
+  nav .wrap{display:flex;justify-content:space-between;align-items:center;height:72px}
+  .mark{font-weight:600;font-size:1.15rem;letter-spacing:-.03em;color:#fff;text-shadow:0 1px 12px rgba(0,40,50,.25)}
+  .mark i{font-style:normal;opacity:.55}
+  nav a.link{font-size:.9rem;color:#fff;border-bottom:1px solid rgba(255,255,255,.6);padding-bottom:2px;text-shadow:0 1px 12px rgba(0,40,50,.25)}
+
+  /* Hero */
+  .hero{min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding-bottom:9vh}
+  .hero .wrap{width:100%;display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:end}
+  h1{font-weight:500;font-size:clamp(2.4rem,5.4vw,4.4rem);line-height:1.02;letter-spacing:-.045em}
+  h1 span{color:var(--muted);font-weight:300}
+  .lead{margin-top:22px;max-width:440px;color:var(--muted);font-size:1.05rem}
+  .btn{display:inline-block;margin-top:30px;padding:13px 26px;border-radius:999px;background:var(--ink);color:var(--sand);font-size:.92rem;font-weight:500;border:0;cursor:pointer;transition:opacity .2s}
+  .btn:hover{opacity:.82}
+
+  /* Chat */
+  .chat{background:var(--glass);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid rgba(255,255,255,.55);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:9px;min-height:330px}
+  .chat-top{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .chat-top b{color:var(--ink);font-weight:600}
+  .msg{max-width:86%;padding:9px 13px;border-radius:14px;font-size:.88rem;opacity:0;transform:translateY(6px);animation:in .35s forwards}
+  .msg.user{align-self:flex-end;background:var(--ink);color:var(--sand)}
+  .msg.bot{align-self:flex-start;background:rgba(255,255,255,.7)}
+  .ticket{align-self:flex-start;width:86%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.84rem;background:rgba(255,255,255,.45);opacity:0;animation:in .35s forwards}
+  .ticket div{display:flex;justify-content:space-between;color:var(--muted);font-size:.76rem;margin-top:4px}
+  .typing{align-self:flex-start;display:flex;gap:4px;padding:11px 13px;background:rgba(255,255,255,.7);border-radius:14px}
+  .typing span{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes in{to{opacity:1;transform:none}}
+  @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+
+  /* Sections */
+  section{padding:12vh 0}
+  .panel{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.5);border-radius:24px;padding:56px}
+  .label{font-size:.78rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  h2{font-weight:500;font-size:clamp(1.7rem,3.2vw,2.5rem);letter-spacing:-.035em;line-height:1.1;margin:12px 0 40px;max-width:560px}
+  .list{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+  .list div{border-top:1px solid var(--line);padding-top:18px}
+  .list small{color:var(--muted);font-size:.78rem}
+  .list h3{font-weight:500;font-size:1.05rem;margin:6px 0;letter-spacing:-.01em}
+  .list p{color:var(--muted);font-size:.92rem}
+
+  .cta{text-align:center}
+  .cta h2{margin:12px auto 28px}
+  form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  input{font:inherit;font-size:.92rem;padding:13px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.7);min-width:260px;color:var(--ink);outline:none}
+  input:focus{border-color:var(--ink)}
+  form .btn{margin-top:0}
+  .ok{margin-top:14px;font-size:.88rem;color:var(--muted);min-height:1.4em}
+
+  footer{padding:28px 0 40px;font-size:.82rem;color:var(--muted)}
+  footer .wrap{display:flex;justify-content:space-between}
+
+  @media (max-width:860px){
+    .hero .wrap{grid-template-columns:1fr;gap:32px}
+    .hero{padding-top:34vh;align-items:flex-start}
+    .list{grid-template-columns:1fr;gap:24px}
+    .panel{padding:32px 24px}
+  }
+  @media (max-width:520px){
+    .wrap{padding:0 16px}
+    input,form .btn{width:100%;min-width:0}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+<link rel="stylesheet" href="/theme.css">
+<meta name="theme-color" content="#0a0b0d">
+</head>
+<body>
+<canvas id="beach" aria-hidden="true"></canvas>
+
+<nav>
+  <div class="wrap">
+    <a href="#" class="mark">ticket<i>gy</i></a>
+    <a href="login.html" class="link">Entrar</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Abre tickets<br>hablando. <span>Sin formularios.</span></h1>
+      <p class="lead">Cuéntale el problema a la IA. Ella lo entiende, lo clasifica y crea el ticket por ti.</p>
+      <a href="#demo" class="btn">Probar ticketgy</a>
+    </div>
+    <div class="chat" aria-label="Ejemplo de conversación con ticketgy">
+      <div class="chat-top"><b>ticketgy</b><span>en línea</span></div>
+      <div id="chat" style="display:flex;flex-direction:column;gap:9px"></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="panel">
+      <span class="label">Cómo funciona</span>
+      <h2>Una conversación. Un ticket bien hecho.</h2>
+      <div class="list">
+        <div><small>01</small><h3>Lo cuentas</h3><p>Escribe como hablarías con un compañero. Desde la web, Teams o Slack.</p></div>
+        <div><small>02</small><h3>La IA ordena</h3><p>Categoría, prioridad y equipo asignados al momento. Pregunta solo lo que falta.</p></div>
+        <div><small>03</small><h3>Sigues en el chat</h3><p>El estado del ticket llega a la misma conversación. Y si se puede resolver ya, se resuelve.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="panel cta">
+      <span class="label">Demo</span>
+      <h2>Que abrir un ticket sea como mandar un mensaje.</h2>
+      <form id="form">
+        <input type="email" required placeholder="tu@empresa.com" aria-label="Email corporativo">
+        <button class="btn" type="submit">Solicitar demo</button>
+      </form>
+      <div class="ok" id="ok"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><span>ticketgy</span><span>© 2026</span></div>
+</footer>
+
+<script>
+  const API_BASE = location.hostname === 'localhost'
+    ? 'http://localhost:5173'
+    : 'http://127.0.0.1:5173';
+  const ticketgyFetch = window.fetch.bind(window);
+  window.fetch = (url, options = {}) => {
+    const target = typeof url === 'string' && url.startsWith('/api/')
+      ? API_BASE + url
+      : url;
+    return ticketgyFetch(target, { ...options, credentials: 'include' });
+  };
+</script>
+<script src="beach.js"></script>
+<script>
+/* ---------- Chat de ejemplo ---------- */
+(() => {
+  const chat = document.getElementById('chat');
+  const script = [
+    ['user', 'No puedo entrar a la VPN desde esta mañana'],
+    ['bot',  '¿Te aparece algún error al conectar?'],
+    ['user', 'Error 809. Tengo reunión a las 12.'],
+    ['bot',  'Hecho. Ticket creado con prioridad alta:'],
+    ['ticket'],
+    ['bot',  'Te aviso aquí en cuanto haya novedades.']
+  ];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function play(){
+    chat.innerHTML = '';
+    for (const [t, x] of script){
+      if (t !== 'user'){
+        const ty = document.createElement('div'); ty.className = 'typing';
+        ty.innerHTML = '<span></span><span></span><span></span>';
+        chat.appendChild(ty); await wait(850); ty.remove();
+      }
+      const el = document.createElement('div');
+      if (t === 'ticket'){ el.className = 'ticket'; el.innerHTML = '#INC-4821 · VPN error 809<div><span>Redes</span><span>Alta · SLA 2h</span></div>'; }
+      else { el.className = 'msg ' + t; el.textContent = x; }
+      chat.appendChild(el);
+      await wait(t === 'user' ? 1100 : 700);
+    }
+    await wait(5000); play();
+  }
+  play();
+
+  document.getElementById('form').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('ok').textContent = 'Gracias. Te escribimos pronto.';
+    e.target.reset();
+  });
+})();
+</script>
+</body>
+</html>

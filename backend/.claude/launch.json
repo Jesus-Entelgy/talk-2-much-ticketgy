@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ticketgy",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["server.py", "5173"],
+      "port": 5173
+    },
+    {
+      "name": "ticketgy-lan",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["server.py", "5173", "--lan"],
+      "port": 5173
+    }
+  ]
+}

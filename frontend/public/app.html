@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incidencias · ticketgy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--sand:#ece2cf;--ink:#1d1a16;--muted:#6b6255;--line:rgba(29,26,22,.12);--glass:rgba(247,242,232,.74);--glass-2:rgba(255,255,255,.6);--sea:#2f8f9d;--err:#b3412e;
+        --p-baja:#7a9a6a;--p-media:#c99a3c;--p-alta:#d06a3a;--p-critica:#b3412e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--sand);-webkit-font-smoothing:antialiased;visibility:hidden;overflow:hidden}
+  body.ready{visibility:visible}
+  #beach{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+  button{font:inherit;cursor:pointer}
+
+  nav{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;max-width:1280px;margin:0 auto}
+  .mark{font-weight:600;font-size:1.15rem;letter-spacing:-.03em;color:#fff;text-decoration:none;text-shadow:0 1px 12px rgba(0,40,50,.25)}
+  .mark i{font-style:normal;opacity:.55}
+  .nav-r{display:flex;gap:18px;align-items:center;color:#fff;font-size:.88rem;text-shadow:0 1px 12px rgba(0,40,50,.25)}
+  .linkbtn{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.6);color:#fff;padding-bottom:2px;text-shadow:inherit}
+  #tickets-toggle{display:none}
+
+  .layout{max-width:1280px;margin:0 auto;padding:0 24px 20px;height:calc(100% - 64px);display:grid;grid-template-columns:300px 1fr;gap:16px}
+  .glass{background:var(--glass);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border:1px solid rgba(255,255,255,.55);border-radius:22px}
+
+  /* Sidebar */
+  aside{display:flex;flex-direction:column;min-height:0;padding:18px}
+  aside h2{font-size:.78rem;font-weight:500;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:4px 4px 12px}
+  #tickets{overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1}
+  .t{border-radius:14px;padding:12px;cursor:pointer;border:1px solid transparent;transition:background .15s}
+  .t:hover{background:var(--glass-2)}
+  .t.open{background:var(--glass-2);border-color:var(--line)}
+  .t-top{display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:var(--muted)}
+  .t-title{font-size:.9rem;font-weight:500;margin:4px 0 2px;line-height:1.3}
+  .t-meta{font-size:.76rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .t-detail{display:none;margin-top:10px;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;line-height:1.5}
+  .t.open .t-detail{display:block}
+  .t-detail b{color:var(--ink);font-weight:500}
+  .empty{color:var(--muted);font-size:.86rem;padding:8px 4px}
+  .st-en-curso{color:var(--sea);font-weight:500}
+  .st-resuelto{color:var(--p-baja);font-weight:500}
+  .hist{margin-top:10px;border-left:1px solid var(--line);padding-left:10px;display:flex;flex-direction:column;gap:6px}
+  .h small{display:block;font-size:.7rem}
+  .h.note{color:var(--ink)}
+
+  /* Avisos en el chat */
+  .notice{align-self:center;width:min(100%,520px);border:1px solid rgba(47,143,157,.35);background:rgba(232,246,246,.8);border-radius:16px;padding:12px 16px;font-size:.88rem;line-height:1.5;animation:in .3s ease-out}
+  .notice .nh{display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--sea);font-weight:600;letter-spacing:.02em;margin-bottom:4px}
+  .notice .nb{margin-top:6px;background:rgba(255,255,255,.75);border-radius:10px;padding:8px 12px;white-space:pre-wrap}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--sea);box-shadow:0 0 0 0 rgba(47,143,157,.5);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(47,143,157,0)}100%{box-shadow:0 0 0 0 rgba(47,143,157,0)}}
+
+  /* Chat */
+  .chat{display:flex;flex-direction:column;min-height:0}
+  .chat-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+  .chat-head h1{font-size:1rem;font-weight:500;letter-spacing:-.01em}
+  .badge{font-size:.72rem;padding:3px 9px;border-radius:999px;background:var(--glass-2);color:var(--muted);margin-left:8px;border:1px solid var(--line)}
+  .badge.ai{color:var(--sea);border-color:rgba(47,143,157,.35)}
+  .ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.82rem;color:var(--ink)}
+  .ghost:hover{background:var(--glass-2)}
+
+  #log{flex:1;overflow-y:auto;padding:24px 22px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+  .m{max-width:min(78%,620px);padding:11px 15px;border-radius:16px;font-size:.93rem;line-height:1.5;white-space:pre-wrap;animation:in .25s ease-out}
+  .m.user{align-self:flex-end;background:var(--ink);color:var(--sand);border-bottom-right-radius:5px}
+  .m.bot{align-self:flex-start;background:var(--glass-2);border-bottom-left-radius:5px}
+  .m.err{align-self:flex-start;color:var(--err);background:rgba(179,65,46,.08)}
+  .typing{align-self:flex-start;display:flex;gap:4px;padding:13px 15px;background:var(--glass-2);border-radius:16px}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .chip{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:.84rem;color:var(--ink);background:rgba(255,255,255,.35)}
+  .chip:hover{background:var(--glass-2)}
+
+  /* Ticket draft */
+  .draft{align-self:flex-start;width:min(100%,560px);border:1px solid var(--line);background:rgba(255,255,255,.72);border-radius:18px;padding:18px;animation:in .3s ease-out}
+  .draft-h{display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .draft h3{font-size:1.05rem;font-weight:500;margin:8px 0 6px;letter-spacing:-.01em}
+  .draft p.s{font-size:.88rem;color:var(--muted);line-height:1.5}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:14px 0;font-size:.84rem}
+  .grid small{display:block;font-size:.72rem;color:var(--muted)}
+  .grid .full{grid-column:1/-1}
+  .prio{display:inline-flex;align-items:center;gap:6px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .primary{background:var(--ink);color:var(--sand);border:0;border-radius:999px;padding:10px 20px;font-size:.88rem;font-weight:500}
+  .primary:disabled{opacity:.5;cursor:wait}
+  .draft.done{border-color:rgba(47,143,157,.4)}
+  .assignee{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px;font-size:.88rem;font-weight:500}
+  .assignee small{display:block;font-size:.72rem;color:var(--muted);font-weight:400}
+  .av{width:34px;height:34px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;font-size:.78rem;font-weight:600;flex:none}
+  .draft.done .draft-h span:last-child{color:var(--sea);font-weight:600}
+
+  .composer{padding:14px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-end}
+  textarea{flex:1;resize:none;font:inherit;font-size:.93rem;padding:12px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.75);color:var(--ink);outline:none;max-height:160px;line-height:1.45;overflow-y:hidden;scrollbar-width:none}
+  textarea::-webkit-scrollbar{display:none}
+  textarea:focus{border-color:var(--ink)}
+  .send{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--ink);color:var(--sand);font-size:1.05rem}
+  .send:disabled{opacity:.35;cursor:default}
+  .hint{font-size:.72rem;color:var(--muted);text-align:center;padding:0 16px 10px}
+
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+
+  @media (max-width:860px){
+    nav{padding:0 16px}
+    .layout{grid-template-columns:1fr;padding:0 10px 10px}
+    aside{position:fixed;top:64px;left:10px;right:10px;bottom:10px;z-index:20;display:none}
+    aside.show{display:flex}
+    #tickets-toggle{display:inline}
+    .m{max-width:88%}
+    .grid{grid-template-columns:1fr}
+    #log{padding:18px 14px}
+  }
+  /* Capturas */
+  .attach{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.6);font-size:1.05rem;color:var(--muted)}
+  .attach:hover{background:#fff;color:var(--ink)}
+  .preview{display:flex;gap:8px;padding:10px 16px 0;align-items:center}
+  .preview[hidden]{display:none}
+  .preview .thumb{position:relative}
+  .preview img{height:64px;border-radius:10px;border:1px solid var(--line);display:block}
+  .preview button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--sand);font-size:.75rem;line-height:1}
+  .preview small{font-size:.76rem;color:var(--muted)}
+  .m.user img{display:block;max-width:240px;max-height:180px;border-radius:10px;margin-bottom:6px}
+  .chat.drag{outline:2px dashed var(--sea);outline-offset:-8px}
+  .drop-hint{display:none;position:absolute;inset:0;place-items:center;font-size:1rem;color:var(--sea);font-weight:500;background:rgba(232,246,246,.85);border-radius:22px;z-index:5;pointer-events:none}
+  .chat.drag .drop-hint{display:grid}
+  .chat{position:relative}
+  .shots{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .shots img{height:54px;border-radius:8px;border:1px solid var(--line)}
+
+  /* Incidente masivo */
+  .incident{align-self:flex-start;width:min(100%,560px);border:1px solid rgba(179,65,46,.35);background:rgba(255,245,242,.85);border-radius:18px;padding:16px 18px;animation:in .3s ease-out}
+  .incident .ih{display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--p-critica);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .incident .siren{width:9px;height:9px;border-radius:50%;background:var(--p-critica);animation:pulse-r 1.6s infinite}
+  .incident h3{font-size:1.02rem;font-weight:500;margin:6px 0 4px}
+  .incident p{font-size:.86rem;color:var(--muted);line-height:1.5}
+  .incident .upd{margin-top:8px;background:rgba(255,255,255,.75);border-radius:10px;padding:8px 12px;font-size:.86rem;color:var(--ink)}
+  .incident .actions{margin-top:12px}
+  .im-tag{color:var(--p-critica);font-weight:600}
+  @keyframes pulse-r{0%{box-shadow:0 0 0 0 rgba(179,65,46,.5)}70%{box-shadow:0 0 0 8px rgba(179,65,46,0)}100%{box-shadow:0 0 0 0 rgba(179,65,46,0)}}
+
+  /* Confirmar resolución y valorar */
+  .confirm{align-self:flex-start;width:min(100%,520px);border:1px solid rgba(122,154,106,.5);background:rgba(240,248,236,.88);border-radius:18px;padding:16px 18px;animation:in .3s ease-out}
+  .confirm .ch{font-size:.74rem;color:var(--p-baja);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .confirm h3{font-size:1rem;font-weight:500;margin:6px 0 2px}
+  .confirm p{font-size:.86rem;color:var(--muted)}
+  .confirm .actions{margin-top:12px}
+  .confirm textarea{width:100%;margin-top:10px;resize:vertical;min-height:64px;font:inherit;font-size:.88rem;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;outline:none}
+  .stars{display:flex;gap:4px;margin-top:10px}
+  .stars button{background:none;border:0;font-size:1.6rem;line-height:1;color:#d6cbb8;padding:2px;transition:transform .1s}
+  .stars button.on{color:#e0a100}
+  .stars button:hover{transform:scale(1.15)}
+  .sys{align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.5);border:1px solid var(--line);border-radius:999px;padding:6px 14px;animation:in .25s ease-out}
+  .sys b{color:var(--ink);font-weight:500}
+  .resume{align-self:center;font-size:.74rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:4px 0}
+
+  /* Responder desde "Mis tickets" */
+  .t-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .t-actions button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:.76rem;color:var(--ink)}
+  .reply-form{margin-top:8px;display:none;flex-direction:column;gap:6px}
+  .reply-form.show{display:flex}
+  .reply-form textarea{resize:vertical;min-height:60px;font:inherit;font-size:.82rem;padding:8px 10px;border-radius:10px;border:1px solid var(--line);outline:none}
+  .reply-form .primary{align-self:flex-end;padding:7px 14px;font-size:.78rem}
+  .stars-static{color:#e0a100;letter-spacing:1px}
+  .h.reply{color:var(--ink)}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<link rel="stylesheet" href="/theme.css">
+<meta name="theme-color" content="#0a0b0d">
+</head>
+<body>
+<canvas id="beach" aria-hidden="true"></canvas>
+
+<nav>
+  <a href="/" class="mark">ticket<i>gy</i></a>
+  <div class="nav-r">
+    <button class="linkbtn" id="tickets-toggle">Mis tickets</button>
+    <button class="linkbtn" id="logout">Salir</button>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="glass" id="aside">
+    <h2>Mis tickets</h2>
+    <div id="tickets"><p class="empty">Cargando…</p></div>
+  </aside>
+
+  <section class="chat glass">
+    <div class="chat-head">
+      <h1>Nueva incidencia <span class="badge" id="mode"></span></h1>
+      <button class="ghost" id="reset">Empezar de nuevo</button>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <div class="drop-hint">Suelta aquí la captura del error</div>
+    <div class="preview" id="preview" hidden></div>
+    <form class="composer" id="composer">
+      <button class="attach" type="button" id="attach" aria-label="Adjuntar captura de pantalla" title="Adjuntar captura (también puedes arrastrarla o pegarla)">📎</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <textarea id="input" rows="1" placeholder="Cuéntame qué te pasa…" aria-label="Describe tu incidencia"></textarea>
+      <button class="send" id="send" type="submit" aria-label="Enviar" disabled>↑</button>
+    </form>
+    <p class="hint">Enter para enviar · Shift + Enter para nueva línea · arrastra o pega una captura del error</p>
+  </section>
+</div>
+
+<script>
+  const API_BASE = location.hostname === 'localhost'
+    ? 'http://localhost:5173'
+    : 'http://127.0.0.1:5173';
+  const ticketgyFetch = window.fetch.bind(window);
+  window.fetch = (url, options = {}) => {
+    const target = typeof url === 'string' && url.startsWith('/api/')
+      ? API_BASE + url
+      : url;
+    return ticketgyFetch(target, { ...options, credentials: 'include' });
+  };
+</script>
+<script src="beach.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const log = $('#log'), input = $('#input'), sendBtn = $('#send');
+const PRIO_COLOR = { 'Baja':'var(--p-baja)', 'Media':'var(--p-media)', 'Alta':'var(--p-alta)', 'Crítica':'var(--p-critica)' };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let me = null;
+let history = [];      // [{role, content}] que se manda a la IA
+let draft = null;      // último borrador de ticket
+let busy = false, closed = false;
+let pendingImage = null;   // {media_type, data (base64), url}
+
+/* ---------- Arranque ---------- */
+(async () => {
+  const res = await fetch('/api/me');
+  if (!res.ok) return location.replace('/login.html');
+  const data = await res.json();
+  if (data.user.role === 'technician') return location.replace('/tech.html');
+  if (data.user.role === 'manager') return location.replace('/dashboard.html');
+  me = data.user;
+  const mode = $('#mode');
+  mode.textContent = data.ai ? 'IA' : 'modo demo';
+  mode.className = 'badge' + (data.ai ? ' ai' : '');
+  mode.title = data.ai ? 'Respuestas generadas por Claude' : 'Sin API key: preguntas guiadas sin IA';
+  document.body.classList.add('ready');
+  await loadTickets();
+  await restore();
+  checkNotifications();
+  setInterval(() => { if (!document.hidden) checkNotifications(); }, 15000);
+})();
+
+/* Retoma la conversación guardada en el servidor (sobrevive a recargas) */
+async function restore(){
+  const res = await fetch('/api/conversation');
+  const { conversation } = res.ok ? await res.json() : {};
+  if (!conversation || !conversation.messages.length) return start(false);
+  history = conversation.messages; draft = null; closed = false;
+  log.innerHTML = '<div class="resume">Seguimos donde lo dejaste</div>';
+  for (const m of history){
+    if (m.role === 'assistant'){ bot(m.content); continue; }
+    if (typeof m.content === 'string'){ bubble('user', m.content); continue; }
+    const text = m.content.filter(b => b.type === 'text').map(b => b.text).join(' ');
+    const b = bubble('user', text);
+    m.content.filter(b => b.type === 'image').forEach(im => {
+      const img = document.createElement('img'); img.alt = 'Captura adjunta';
+      img.src = `data:${im.source.media_type};base64,${im.source.data}`; b.prepend(img);
+    });
+  }
+  if (conversation.incident) renderIncident(conversation.incident, conversation.draft);
+  else if (conversation.draft){ draft = conversation.draft; renderDraft(draft); }
+  showPendingConfirmations();
+  input.disabled = false; autosize(); input.focus();
+}
+
+async function start(reset = true){
+  if (reset) await fetch('/api/conversation/reset', { method: 'POST' });
+  history = []; draft = null; closed = false;
+  log.innerHTML = '';
+  const hasOpen = myTickets.some(t => t.status === 'Abierto' || t.status === 'En curso');
+  bot(hasOpen
+    ? `Hola, ${me.first_name}. Cuéntame qué te pasa, o pregúntame cómo va alguno de tus tickets.`
+    : `Hola, ${me.first_name}. Cuéntame qué te pasa con tus propias palabras y te ayudo a dejarlo listo para el equipo técnico.`);
+  const chips = document.createElement('div'); chips.className = 'chips';
+  [...(hasOpen ? ['¿Cómo van mis tickets?'] : []),
+   'No me funciona la VPN', 'He olvidado mi contraseña', 'Outlook no sincroniza el correo', 'La impresora no imprime']
+    .forEach(t => {
+      const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = t;
+      b.onclick = () => { chips.remove(); send(t); };
+      chips.appendChild(b);
+    });
+  log.appendChild(chips);
+  showPendingConfirmations();
+  input.disabled = false; input.value = ''; autosize(); input.focus();
+}
+
+/* ---------- Mensajes ---------- */
+function bubble(cls, text){
+  const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text;
+  log.appendChild(d); scroll(); return d;
+}
+const bot = t => bubble('bot', t);
+function scroll(){ log.scrollTop = log.scrollHeight; }
+
+function typing(on){
+  let t = $('#typing');
+  if (on && !t){ t = document.createElement('div'); t.id = 'typing'; t.className = 'typing'; t.innerHTML = '<span></span><span></span><span></span>'; log.appendChild(t); scroll(); }
+  if (!on && t) t.remove();
+}
+
+async function send(text){
+  text = text.trim();
+  const image = pendingImage;
+  if ((!text && !image) || busy || closed) return;
+  document.querySelector('.chips')?.remove();
+  busy = true; updateSend();
+  const b = bubble('user', text || 'Te adjunto una captura del error.');
+  let message = text;
+  if (image){
+    const img = document.createElement('img'); img.src = image.url; img.alt = 'Captura adjunta';
+    b.prepend(img);
+    message = [
+      { type: 'image', source: { type: 'base64', media_type: image.media_type, data: image.data } },
+      { type: 'text', text: text || 'Te adjunto una captura del error.' } ];
+    clearImage();
+  }
+  history.push({ role: 'user', content: message });
+  input.value = ''; autosize();
+  typing(true);
+  try {
+    // La conversación vive en el servidor: solo se manda el mensaje nuevo
+    const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message }) });
+    if (res.status === 401) return location.replace('/login.html');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Algo ha fallado');
+    typing(false);
+    history.push({ role: 'assistant', content: data.reply });
+    bot(data.reply);
+    document.querySelector('.draft:not(.done)')?.remove();
+    document.querySelector('.incident:not(.done)')?.remove();
+    if (data.forwarded) sys(`Respuesta enviada a <b>${esc(data.forwarded.technician || 'el técnico')}</b> en ${data.forwarded.code}`), loadTickets();
+    if (data.confirm) renderConfirm(myTickets.find(t => t.id === data.confirm.id) || data.confirm, data.confirm.solved);
+    if (data.incident) renderIncident(data.incident, data.ticket);
+    else if (data.ready && data.ticket){ draft = data.ticket; renderDraft(draft); }
+  } catch (e) {
+    typing(false);
+    history.pop();                      // el servidor no la ha guardado: se puede reintentar
+    b.remove();
+    if (typeof message === 'string'){ input.value = message; autosize(); }
+    bubble('err', e.message + ' Vuelve a enviarlo.');
+  } finally {
+    busy = false; updateSend(); if (!closed) input.focus();
+  }
+}
+
+/* ---------- Borrador de ticket ---------- */
+function ticketFields(t){
+  return `
+    <div class="grid">
+      <div><small>Categoría</small>${esc(t.category)}</div>
+      <div><small>Prioridad</small><span class="prio"><i class="dot" style="background:${PRIO_COLOR[t.priority]}"></i>${esc(t.priority)}</span></div>
+      <div><small>Sistema afectado</small>${esc(t.affected_system)}</div>
+      <div><small>Impacto</small>${esc(t.impact)}</div>
+      <div><small>Desde</small>${esc(t.started_at)}</div>
+      <div><small>Error</small>${esc(t.error_message)}</div>
+      ${t.steps_tried?.length ? `<div class="full"><small>Ya probado</small>${t.steps_tried.map(esc).join(' · ')}</div>` : ''}
+    </div>`;
+}
+
+function renderDraft(t){
+  const d = document.createElement('div'); d.className = 'draft';
+  d.innerHTML = `
+    <div class="draft-h"><span>Borrador de ticket</span><span>Revisa antes de abrir</span></div>
+    <h3>${esc(t.title)}</h3>
+    <p class="s">${esc(t.summary)}</p>
+    ${ticketFields(t)}
+    <div class="actions">
+      <button class="primary" type="button">Abrir ticket</button>
+      <button class="ghost" type="button">Añadir más detalles</button>
+    </div>`;
+  const [openBtn, moreBtn] = d.querySelectorAll('button');
+  openBtn.onclick = () => openTicket(d, openBtn);
+  moreBtn.onclick = () => { input.focus(); input.placeholder = 'Añade lo que quieras precisar…'; };
+  log.appendChild(d); scroll();
+}
+
+async function openTicket(card, btn){
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/tickets', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ticket: draft }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo abrir el ticket');
+    const t = data.ticket;
+    card.classList.add('done');
+    card.querySelector('.draft-h').innerHTML = `<span>${t.code}</span><span>● ${esc(t.status)}</span>`;
+    const actions = card.querySelector('.actions');
+    const who = document.createElement('div'); who.className = 'assignee';
+    who.innerHTML = t.technician
+      ? `<span class="av">${esc(initials(t.technician.name))}</span><span><small>Asignado a</small>${esc(t.technician.name)}</span>`
+      : `<span><small>Asignado a</small>Pendiente de asignar</span>`;
+    actions.replaceWith(who);
+    closed = true; input.disabled = true; updateSend();
+    bot(t.technician
+      ? `Listo. He abierto el ticket ${t.code} con prioridad ${t.priority.toLowerCase()} y se lo he asignado a ${t.technician.name}, del equipo de ${t.category}. Podrás seguir su estado en «Mis tickets».`
+      : `Listo. He abierto el ticket ${t.code} con prioridad ${t.priority.toLowerCase()}. En cuanto haya un técnico disponible se le asignará.`);
+    if (t.incident) bot(`He visto que otras personas han reportado lo mismo, así que lo he agrupado en el incidente masivo ${t.incident.code} («${t.incident.title}»). El equipo lo trata como una sola incidencia y te avisaré aquí en cuanto haya novedades.`);
+    const again = document.createElement('div'); again.className = 'chips';
+    again.innerHTML = '<button class="chip" type="button">Reportar otra incidencia</button>';
+    again.querySelector('button').onclick = start;
+    log.appendChild(again); scroll();
+    loadTickets(t.id);
+  } catch (e) {
+    btn.disabled = false;
+    bubble('err', e.message);
+  }
+}
+
+const initials = n => n.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+function sys(html){
+  const d = document.createElement('div'); d.className = 'sys'; d.innerHTML = '✓ ' + html;
+  log.appendChild(d); scroll();
+}
+
+/* ---------- ¿Se ha solucionado? ---------- */
+function showPendingConfirmations(){
+  myTickets.filter(t => t.awaiting_confirmation).slice(0, 3).forEach(t => renderConfirm(t));
+}
+
+function renderConfirm(t, hint){
+  const existing = document.querySelector(`.confirm[data-id="${t.id}"]:not(.done)`);
+  if (existing){ log.appendChild(existing); scroll(); return; }   // la baja al final para que se vea
+  const d = document.createElement('div'); d.className = 'confirm'; d.dataset.id = t.id;
+  const who = t.technician ? esc(t.technician.name) : 'El equipo técnico';
+  d.innerHTML = `
+    <div class="ch">${t.code} · marcado como resuelto</div>
+    <h3>${esc(t.title)}</h3>
+    <p>${who} lo ha dado por resuelto. ¿Te funciona ya?</p>
+    <div class="actions">
+      <button class="primary" type="button" data-a="yes">Sí, ya funciona</button>
+      <button class="ghost" type="button" data-a="no">No, sigue fallando</button>
+    </div>`;
+  if (hint === false) d.querySelector('[data-a="no"]').classList.replace('ghost', 'primary'), d.querySelector('[data-a="yes"]').classList.replace('primary', 'ghost');
+  d.querySelector('[data-a="yes"]').onclick = () => confirmTicket(d, t, true);
+  d.querySelector('[data-a="no"]').onclick = () => askWhatFails(d, t);
+  log.appendChild(d); scroll();
+}
+
+function askWhatFails(d, t){
+  d.querySelector('.actions').innerHTML = `
+    <textarea placeholder="¿Qué sigue fallando? El técnico lo verá al reabrirse el ticket." maxlength="1000"></textarea>
+    <div class="actions"><button class="primary" type="button">Reabrir ticket</button>
+    <button class="ghost" type="button">Cancelar</button></div>`;
+  const [go, cancel] = d.querySelectorAll('.actions .actions button');
+  const ta = d.querySelector('textarea'); ta.focus();
+  go.onclick = () => confirmTicket(d, t, false, ta.value.trim());
+  cancel.onclick = () => { d.remove(); renderConfirm(t); };
+}
+
+async function confirmTicket(d, t, solved, comment = ''){
+  d.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    const res = await fetch(`/api/tickets/${t.id}/confirm`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ solved, comment }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo guardar');
+    d.classList.add('done');
+    if (!solved){
+      d.querySelector('.ch').textContent = `${t.code} · reabierto`;
+      d.querySelector('p').textContent = 'Lo he reabierto con tu comentario.';
+      d.querySelector('.actions').remove();
+      bot(`Vaya, lo siento. He reabierto ${t.code} y ${t.technician ? t.technician.name : 'el equipo técnico'} ya tiene tu comentario. Te aviso aquí en cuanto haya novedades.`);
+    } else {
+      d.querySelector('.ch').textContent = `${t.code} · cerrado`;
+      d.querySelector('p').textContent = '¡Genial! ¿Qué tal la atención?';
+      d.querySelector('.actions').outerHTML = `
+        <div class="stars" role="radiogroup" aria-label="Valoración de 1 a 5">${[1,2,3,4,5].map(n =>
+          `<button type="button" data-n="${n}" aria-label="${n} de 5">★</button>`).join('')}</div>
+        <textarea placeholder="Comentario opcional" maxlength="1000"></textarea>
+        <div class="actions"><button class="primary" type="button" disabled>Enviar valoración</button>
+        <button class="ghost" type="button">Ahora no</button></div>`;
+      let rating = 0;
+      const stars = d.querySelectorAll('.stars button'), [sendR, skip] = d.querySelectorAll('.actions button');
+      stars.forEach(st => st.onclick = () => {
+        rating = +st.dataset.n; stars.forEach(x => x.classList.toggle('on', +x.dataset.n <= rating)); sendR.disabled = false;
+      });
+      skip.onclick = () => { d.querySelector('.stars').remove(); d.querySelector('textarea').remove(); d.querySelector('.actions').remove(); d.querySelector('p').textContent = 'Ticket cerrado. ¡Gracias!'; };
+      sendR.onclick = async () => {
+        sendR.disabled = true;
+        const r = await fetch(`/api/tickets/${t.id}/rate`, { method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ rating, comment: d.querySelector('textarea').value.trim() }) });
+        if (!r.ok){ sendR.disabled = false; return bubble('err', 'No se pudo enviar la valoración.'); }
+        d.querySelector('.stars').outerHTML = `<p class="stars-static" style="margin-top:8px;font-size:1.2rem">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</p>`;
+        d.querySelector('textarea').remove(); d.querySelector('.actions').remove();
+        d.querySelector('p').textContent = '¡Gracias por tu valoración!';
+        loadTickets();
+      };
+    }
+    loadTickets();
+  } catch (e) {
+    d.querySelectorAll('button').forEach(b => b.disabled = false);
+    bubble('err', e.message);
+  }
+}
+
+/* ---------- Incidente masivo detectado por la IA ---------- */
+function renderIncident(inc, aiTicket){
+  const d = document.createElement('div'); d.className = 'incident';
+  d.innerHTML = `
+    <div class="ih"><span class="siren"></span>Incidente masivo · ${inc.code}</div>
+    <h3>${esc(inc.title)}</h3>
+    <p>${inc.affected} personas lo han reportado · lo lleva ${esc(inc.technician || 'el equipo técnico')}</p>
+    ${inc.last_update ? `<div class="upd"><b>Última novedad:</b> ${esc(inc.last_update.detail)}</div>` : ''}
+    <div class="actions">${inc.joined
+      ? '<span class="sub" style="font-size:.86rem;color:var(--muted)">Ya estás en este incidente: te avisaremos aquí.</span>'
+      : `<button class="primary" type="button">Unirme y recibir avisos</button>
+         <button class="ghost" type="button">Es otro problema</button>`}</div>`;
+  const [joinBtn, otherBtn] = d.querySelectorAll('button');
+  if (joinBtn) joinBtn.onclick = () => joinIncident(d, joinBtn, inc, aiTicket);
+  if (otherBtn) otherBtn.onclick = () => { d.remove(); send('No es el mismo problema que ese incidente, es otra cosa.'); };
+  log.appendChild(d); scroll();
+}
+
+async function joinIncident(card, btn, inc, t){
+  btn.disabled = true;
+  const known = v => v && v !== 'No indicado';
+  const ticket = {
+    title: known(t?.title) ? t.title : inc.title,
+    summary: known(t?.summary) ? t.summary : `Afectado por el incidente masivo ${inc.code}: ${inc.title}.`,
+    category: t?.category && known(t.category) ? t.category : inc.category,
+    priority: inc.priority,
+    impact: t?.impact || 'Solo a mí',
+    affected_system: known(t?.affected_system) ? t.affected_system : inc.affected_system,
+    error_message: t?.error_message || 'No indicado',
+    started_at: t?.started_at || 'No indicado',
+    steps_tried: t?.steps_tried || [],
+  };
+  try {
+    const res = await fetch('/api/tickets', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ticket, incident_id: inc.id }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo unir al incidente');
+    card.classList.add('done');
+    card.querySelector('.actions').innerHTML = `<span style="font-size:.86rem">Unido con el ticket <b>${data.ticket.code}</b>. Te avisaremos aquí.</span>`;
+    closed = true; input.disabled = true; updateSend();
+    bot(`Hecho. Te he añadido al incidente ${inc.code}. En cuanto ${inc.technician || 'el equipo'} publique una novedad o lo resuelva, te llegará aquí.`);
+    const again = document.createElement('div'); again.className = 'chips';
+    again.innerHTML = '<button class="chip" type="button">Reportar otra incidencia</button>';
+    again.querySelector('button').onclick = start;
+    log.appendChild(again); scroll();
+    loadTickets(data.ticket.id);
+  } catch (e) { btn.disabled = false; bubble('err', e.message); }
+}
+
+/* ---------- Capturas de pantalla ---------- */
+async function setImage(file){
+  if (!file || !file.type.startsWith('image/')) return;
+  if (file.size > 15e6){ bubble('err', 'La imagen es demasiado grande (máximo 15 MB).'); return; }
+  if (history.filter(m => Array.isArray(m.content)).length >= 3){ bubble('err', 'Puedes adjuntar hasta 3 capturas por conversación.'); return; }
+  try {
+    // Se reduce a 1568 px como máximo: suficiente para leer el texto y mucho más ligera
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.85);
+    pendingImage = { media_type: 'image/jpeg', data: url.split(',')[1], url };
+    const pv = $('#preview');
+    pv.innerHTML = `<div class="thumb"><img src="${url}" alt="Captura lista para enviar"><button type="button" aria-label="Quitar captura">✕</button></div><small>Captura lista. Añade un comentario si quieres y envía.</small>`;
+    pv.querySelector('button').onclick = clearImage;
+    pv.hidden = false;
+    updateSend(); input.focus();
+  } catch { bubble('err', 'No he podido leer esa imagen. Prueba con otra.'); }
+}
+function clearImage(){ pendingImage = null; $('#preview').hidden = true; $('#preview').innerHTML = ''; updateSend(); }
+
+$('#attach').onclick = () => { if (!closed) $('#file').click(); };
+$('#file').onchange = e => { setImage(e.target.files[0]); e.target.value = ''; };
+input.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item){ e.preventDefault(); setImage(item.getAsFile()); }
+});
+const chatEl = document.querySelector('.chat');
+['dragenter', 'dragover'].forEach(ev => chatEl.addEventListener(ev, e => {
+  if ([...e.dataTransfer.items].some(i => i.kind === 'file') && !closed){ e.preventDefault(); chatEl.classList.add('drag'); }
+}));
+['dragleave', 'drop'].forEach(ev => chatEl.addEventListener(ev, e => {
+  if (ev === 'dragleave' && chatEl.contains(e.relatedTarget)) return;
+  chatEl.classList.remove('drag');
+}));
+chatEl.addEventListener('drop', e => { e.preventDefault(); if (!closed) setImage(e.dataTransfer.files[0]); });
+
+/* ---------- Mis tickets ---------- */
+let myTickets = [];
+const openIds = new Set();
+const when = iso => new Date(iso).toLocaleString('es-ES', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+
+function eventLine(e){
+  const who = e.actor ? esc(e.actor) : 'Sistema';
+  switch (e.kind){
+    case 'created':    return 'Abriste el ticket';
+    case 'assigned':   return `Asignado a ${esc(e.detail)}`;
+    case 'reassigned': return `${who} lo reasignó a ${esc(e.detail)}`;
+    case 'status':     return `${who}: estado <b>${esc(e.detail)}</b>`;
+    case 'note':       return `${who}: «${esc(e.detail)}»`;
+    case 'incident':   return `Agrupado en el incidente masivo <span class="im-tag">${esc(e.detail)}</span>`;
+    case 'reply':      return `Tú: «${esc(e.detail)}»`;
+    case 'reopened':   return `Lo reabriste: «${esc(e.detail)}»`;
+    case 'confirmed':  return 'Confirmaste que está solucionado';
+    case 'rated':      return `Lo valoraste con ${esc(e.detail)}`;
+    default:           return esc(e.kind);
+  }
+}
+
+async function loadTickets(openId){
+  const res = await fetch('/api/tickets');
+  if (!res.ok) return;
+  const { tickets } = await res.json();
+  myTickets = tickets;
+  if (openId) openIds.add(openId);
+  const box = $('#tickets');
+  $('#tickets-toggle').textContent = `Mis tickets (${tickets.length})`;
+  if (!tickets.length){ box.innerHTML = '<p class="empty">Aún no has abierto ningún ticket.</p>'; return; }
+  box.innerHTML = '';
+  for (const t of tickets){
+    const el = document.createElement('div'); el.className = 't' + (openIds.has(t.id) ? ' open' : '');
+    const date = new Date(t.created_at).toLocaleDateString('es-ES', { day:'numeric', month:'short' });
+    el.innerHTML = `
+      <div class="t-top"><span>${t.code}</span><span>${date}</span></div>
+      <div class="t-title">${esc(t.title)}</div>
+      <div class="t-meta"><i class="dot" style="background:${PRIO_COLOR[t.priority]}"></i>${esc(t.priority)} · <span class="st st-${t.status.toLowerCase().replace(/\s+/g, '-')}">${esc(t.status)}</span>${t.technician ? ' · ' + esc(t.technician.name.split(' ')[0]) : ''}</div>
+      <div class="t-detail">
+        <p>${esc(t.summary)}</p><br>
+        <p><b>Técnico:</b> ${t.technician ? esc(t.technician.name) : 'Pendiente de asignar'}<br><b>Categoría:</b> ${esc(t.category)}<br><b>Sistema:</b> ${esc(t.affected_system)}<br><b>Impacto:</b> ${esc(t.impact)}<br><b>Desde:</b> ${esc(t.started_at)}<br><b>Error:</b> ${esc(t.error_message)}</p>
+        ${t.incident ? `<p style="margin-top:8px"><span class="im-tag">${t.incident.code}</span> · incidente masivo: ${esc(t.incident.title)}</p>` : ''}
+        ${t.attachments.length ? `<div class="shots">${t.attachments.map(id => `<a href="/api/attachments/${id}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="/api/attachments/${id}" alt="Captura adjunta"></a>`).join('')}</div>` : ''}
+        <div class="hist">${t.events.map(e => `<div class="h ${e.kind}"><small>${when(e.created_at)}</small>${eventLine(e)}</div>`).join('')}</div>
+        ${t.rating ? `<p style="margin-top:8px">Tu valoración: <span class="stars-static">${'★'.repeat(t.rating)}${'☆'.repeat(5 - t.rating)}</span></p>` : ''}
+        <div class="t-actions">
+          ${t.status !== 'Cerrado' && t.events.some(e => e.kind === 'note') ? '<button type="button" data-a="reply">Responder al técnico</button>' : ''}
+          ${t.awaiting_confirmation ? '<button type="button" data-a="confirm">¿Ya funciona? Confirmar</button>' : ''}
+        </div>
+        <form class="reply-form"><textarea placeholder="Tu respuesta para ${esc(t.technician ? t.technician.name : 'el técnico')}" maxlength="2000"></textarea>
+          <button class="primary" type="submit">Enviar</button></form>
+      </div>`;
+    el.onclick = e => {
+      if (e.target.closest('.t-actions, .reply-form')) return;
+      el.classList.toggle('open'); el.classList.contains('open') ? openIds.add(t.id) : openIds.delete(t.id);
+    };
+    el.querySelector('[data-a="reply"]')?.addEventListener('click', () => {
+      el.querySelector('.reply-form').classList.toggle('show'); el.querySelector('.reply-form textarea').focus();
+    });
+    el.querySelector('[data-a="confirm"]')?.addEventListener('click', () => {
+      $('#aside').classList.remove('show'); renderConfirm(t);
+    });
+    el.querySelector('.reply-form').onsubmit = async e => {
+      e.preventDefault();
+      const ta = el.querySelector('.reply-form textarea'), body = ta.value.trim();
+      if (!body) return;
+      const r = await fetch(`/api/tickets/${t.id}/reply`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ body }) });
+      if (!r.ok) return bubble('err', (await r.json()).error || 'No se pudo enviar');
+      sys(`Respuesta enviada a <b>${esc(t.technician ? t.technician.name : 'el técnico')}</b> en ${t.code}`);
+      loadTickets();
+    };
+    box.appendChild(el);
+  }
+}
+
+/* ---------- Avisos de los técnicos ---------- */
+let checking = false;
+async function checkNotifications(){
+  if (checking) return;
+  checking = true;
+  try {
+    const res = await fetch('/api/notifications');
+    if (!res.ok) return;
+    const { notifications } = await res.json();
+    if (!notifications.length) return;
+    for (const n of notifications) notice(n);
+    await fetch('/api/notifications/seen', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ids: notifications.map(n => n.id) }) });
+    notifications.forEach(n => openIds.add(n.ticket_id));
+    await loadTickets();
+    notifications.filter(n => n.kind === 'status' && n.detail === 'Resuelto').forEach(n => {
+      const t = myTickets.find(x => x.id === n.ticket_id);
+      if (t && t.awaiting_confirmation) renderConfirm(t);
+    });
+  } finally { checking = false; }
+}
+
+function notice(n){
+  const d = document.createElement('div'); d.className = 'notice';
+  const who = n.actor ? esc(n.actor) : 'El equipo técnico';
+  let body;
+  if (n.kind === 'status')          body = `${who} ha cambiado el estado a <b>${esc(n.detail)}</b>`;
+  else if (n.kind === 'note')       body = `${who} ha dejado una nota:<div class="nb">${esc(n.detail)}</div>`;
+  else if (n.kind === 'reassigned') body = `Ahora lo lleva <b>${esc(n.detail)}</b>`;
+  else if (n.kind === 'incident')   body = `Varias personas han reportado lo mismo: lo hemos agrupado en el incidente masivo <b>${esc(n.detail)}</b>. Ya estamos en ello.`;
+  else                              body = eventLine(n);
+  d.innerHTML = `<div class="nh"><span class="pulse"></span>${n.code} · ${esc(n.title)}</div>${body}`;
+  log.appendChild(d); scroll();
+}
+
+/* ---------- Composer ---------- */
+function autosize(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; updateSend(); }
+function updateSend(){ sendBtn.disabled = busy || closed || (!input.value.trim() && !pendingImage); }
+input.addEventListener('input', autosize);
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(input.value); } });
+$('#composer').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+$('#reset').onclick = () => { if (!busy) start(); };
+$('#tickets-toggle').onclick = () => $('#aside').classList.toggle('show');
+$('#logout').onclick = async () => { await fetch('/api/logout', { method:'POST' }); location.replace('/login.html'); };
+</script>
+</body>
+</html>

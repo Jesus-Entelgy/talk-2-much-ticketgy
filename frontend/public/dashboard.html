@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Métricas · ticketgy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--sand:#ece2cf;--ink:#1d1a16;--muted:#6b6255;--line:rgba(29,26,22,.12);--grid:rgba(29,26,22,.08);--glass:rgba(247,242,232,.8);--sea:#2f8f9d;
+        --series-1:#2a78d6;--series-2:#eb6834;
+        --critical:#d03b3b;--good:#0ca30c;
+        --p-baja:#7a9a6a;--p-media:#c99a3c;--p-alta:#d06a3a;--p-critica:#b3412e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--sand);-webkit-font-smoothing:antialiased;visibility:hidden;font-variant-numeric:tabular-nums}
+  body.ready{visibility:visible}
+  #beach{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+  button{font:inherit;color:inherit;cursor:pointer}
+
+  nav{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;max-width:1400px;margin:0 auto;color:#fff;text-shadow:0 1px 12px rgba(0,40,50,.25)}
+  .mark{font-weight:600;font-size:1.15rem;letter-spacing:-.03em;color:#fff;text-decoration:none}
+  .mark i{font-style:normal;opacity:.55}
+  .mark small{font-weight:400;font-size:.82rem;opacity:.85;margin-left:10px;letter-spacing:0}
+  .nav-r{display:flex;gap:18px;align-items:center;font-size:.88rem}
+  .nav-r a,.linkbtn{color:#fff;text-decoration:none;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.6);padding-bottom:2px;text-shadow:inherit}
+
+  main{max-width:1400px;margin:0 auto;padding:8px 24px 40px;display:grid;gap:16px}
+  .glass{background:var(--glass);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border:1px solid rgba(255,255,255,.55);border-radius:22px;padding:22px 24px}
+  .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:#fff;text-shadow:0 1px 12px rgba(0,40,50,.25);padding:0 4px}
+  .head h1{font-weight:500;font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:-.04em}
+  .head span{font-size:.82rem;opacity:.9}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+  .kpi{padding:18px 20px}
+  .kpi small{display:block;font-size:.76rem;color:var(--muted)}
+  .kpi b{display:block;font-size:2rem;font-weight:500;letter-spacing:-.03em;margin-top:4px;line-height:1.1}
+  .kpi em{font-style:normal;font-size:.76rem;color:var(--muted)}
+  .kpi .flag{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;color:var(--ink);margin-top:4px}
+  .kpi .flag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+  .row{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  .row.even{grid-template-columns:1fr 1fr}
+  h2{font-size:.95rem;font-weight:500;letter-spacing:-.01em}
+  .sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+  .card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:16px}
+  .toggle{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.76rem;color:var(--muted)}
+  .legend{display:flex;gap:14px;font-size:.78rem;color:var(--muted);margin-bottom:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* Columnas (actividad) */
+  .cols{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;height:200px;align-items:end;border-bottom:1px solid var(--line);position:relative;padding:0 4px}
+  .gridline{position:absolute;left:0;right:0;border-top:1px solid var(--grid);font-size:.68rem;color:var(--muted)}
+  .gridline span{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%)}
+  .col{display:flex;gap:2px;align-items:flex-end;justify-content:center;height:100%;position:relative;z-index:1}
+  .col .b{width:clamp(8px,1.6vw,18px);border-radius:4px 4px 0 0;min-height:0}
+  .x{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;padding:6px 4px 0;font-size:.72rem;color:var(--muted);text-align:center}
+
+  /* Barras horizontales */
+  .hbars{display:flex;flex-direction:column;gap:10px}
+  .hb{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:.84rem}
+  .hb .lab{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hb .track{display:flex;gap:2px;height:14px}
+  .hb .seg{height:100%;border-radius:0}
+  .hb .seg:first-child{border-radius:0}
+  .hb .seg:last-child{border-radius:0 4px 4px 0}
+  .hb .val{color:var(--muted);font-size:.8rem}
+  .hb .val b{color:var(--ink);font-weight:500}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+
+  /* Tablas */
+  table{width:100%;border-collapse:collapse;font-size:.84rem}
+  th{font-weight:500;font-size:.72rem;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid var(--grid);vertical-align:top}
+  td.n,th.n{text-align:right}
+  tr:last-child td{border-bottom:0}
+  .late{display:inline-flex;align-items:center;gap:5px;color:var(--critical);font-weight:500;white-space:nowrap}
+  .late::before{content:"!";width:14px;height:14px;border-radius:50%;background:var(--critical);color:#fff;font-size:.62rem;display:grid;place-items:center;font-weight:700}
+  .empty{color:var(--muted);font-size:.86rem;padding:10px 0}
+  .inc{display:flex;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(208,59,59,.3);background:rgba(208,59,59,.06);margin-bottom:8px;font-size:.86rem}
+  .inc b{font-weight:600}
+  .inc small{display:block;color:var(--muted);font-size:.76rem;margin-top:2px}
+  [hidden]{display:none!important}
+
+  #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--sand);font-size:.78rem;padding:8px 10px;border-radius:10px;opacity:0;transition:opacity .1s;z-index:50;line-height:1.45;white-space:nowrap}
+  #tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+
+  @media (max-width:1100px){.kpis{grid-template-columns:repeat(4,1fr)}.row,.row.even{grid-template-columns:1fr}}
+  @media (max-width:600px){
+    nav,main{padding-left:16px;padding-right:16px}.mark small{display:none}
+    .kpis{grid-template-columns:repeat(2,1fr)}.hb{grid-template-columns:110px 1fr 54px}
+    .glass{padding:18px 16px}.wide{overflow-x:auto}
+  }
+</style>
+<link rel="stylesheet" href="/theme.css">
+<meta name="theme-color" content="#0a0b0d">
+</head>
+<body>
+<canvas id="beach" aria-hidden="true"></canvas>
+<nav>
+  <a href="/dashboard.html" class="mark">ticket<i>gy</i><small>Panel del responsable</small></a>
+  <div class="nav-r"><a href="/tech.html" id="to-tech" hidden>Panel técnico</a><span id="who"></span><button class="linkbtn" id="logout">Salir</button></div>
+</nav>
+
+<main>
+  <div class="head"><h1>Cómo va el soporte</h1><span id="updated"></span></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="row">
+    <section class="glass">
+      <div class="card-h"><div><h2>Actividad de los últimos 7 días</h2><p class="sub">Tickets abiertos y resueltos cada día</p></div>
+        <button class="toggle" data-t="activity">Ver tabla</button></div>
+      <div id="activity"></div>
+    </section>
+    <section class="glass">
+      <div class="card-h"><div><h2>Pendientes por prioridad</h2><p class="sub">Abiertos o en curso, y cuántos van fuera de plazo</p></div></div>
+      <div id="priority"></div>
+    </section>
+  </div>
+
+  <div class="row even">
+    <section class="glass">
+      <div class="card-h"><div><h2>Carga del equipo</h2><p class="sub">Tickets pendientes de cada técnico</p></div>
+        <button class="toggle" data-t="load">Ver tabla</button></div>
+      <div id="load"></div>
+    </section>
+    <section class="glass">
+      <div class="card-h"><div><h2>Pendientes por categoría</h2><p class="sub">Dónde se concentra el trabajo ahora</p></div></div>
+      <div id="category"></div>
+    </section>
+  </div>
+
+  <div class="row">
+    <section class="glass wide">
+      <div class="card-h"><div><h2>Tickets sin movimiento</h2><p class="sub">Pendientes sin ninguna actividad en más de 24 horas</p></div></div>
+      <div id="stale"></div>
+    </section>
+    <section class="glass">
+      <div class="card-h"><div><h2>Incidentes masivos activos</h2><p class="sub">Problemas que afectan a varias personas a la vez</p></div></div>
+      <div id="incidents"></div>
+      <div class="card-h" style="margin:22px 0 10px"><div><h2>Tiempo de resolución</h2><p class="sub">Media real frente al plazo objetivo</p></div></div>
+      <div id="restime"></div>
+    </section>
+  </div>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+  const API_BASE = location.hostname === 'localhost'
+    ? 'http://localhost:5173'
+    : 'http://127.0.0.1:5173';
+  const ticketgyFetch = window.fetch.bind(window);
+  window.fetch = (url, options = {}) => {
+    const target = typeof url === 'string' && url.startsWith('/api/')
+      ? API_BASE + url
+      : url;
+    return ticketgyFetch(target, { ...options, credentials: 'include' });
+  };
+</script>
+<script src="beach.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRIO = { 'Baja':'var(--p-baja)', 'Media':'var(--p-media)', 'Alta':'var(--p-alta)', 'Crítica':'var(--p-critica)' };
+const fmtH = h => h == null ? '—' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${h.toLocaleString('es-ES', { maximumFractionDigits: 1 })} h` : `${Math.round(h / 24)} d`;
+const ago = iso => { const h = (Date.now() - new Date(iso)) / 3600000; return h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; };
+const views = { activity: 'chart', load: 'chart' };
+let data = null;
+
+/* ---------- Tooltip ---------- */
+const tip = $('#tip');
+document.addEventListener('pointermove', e => {
+  const el = e.target.closest('[data-tip]');
+  if (!el){ tip.style.opacity = 0; return; }
+  tip.innerHTML = el.dataset.tip;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY - tip.offsetHeight - 12;
+  tip.style.left = x + 'px'; tip.style.top = (y < 8 ? e.clientY + 18 : y) + 'px'; tip.style.opacity = 1;
+});
+
+/* ---------- Arranque ---------- */
+(async () => {
+  const res = await fetch('/api/me');
+  if (!res.ok) return location.replace('/login.html');
+  const me = await res.json();
+  if (!['technician', 'manager'].includes(me.user.role)) return location.replace('/app.html');
+  $('#who').textContent = me.technician ? me.technician.name : `${me.user.first_name} ${me.user.last_name}`;
+  $('#to-tech').hidden = me.user.role !== 'technician';
+  await load();
+  document.body.classList.add('ready');
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+})();
+
+async function load(){
+  const res = await fetch('/api/stats');
+  if (res.status === 401) return location.replace('/login.html');
+  data = await res.json();
+  $('#updated').textContent = 'Actualizado a las ' + new Date(data.generated_at).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+  renderKpis(); renderActivity(); renderPriority(); renderLoad(); renderCategory(); renderStale(); renderIncidents(); renderResTime();
+}
+
+document.querySelectorAll('.toggle').forEach(b => b.onclick = () => {
+  const k = b.dataset.t; views[k] = views[k] === 'chart' ? 'table' : 'chart';
+  b.textContent = views[k] === 'chart' ? 'Ver tabla' : 'Ver gráfico';
+  ({ activity: renderActivity, load: renderLoad })[k]();
+});
+
+/* ---------- KPIs ---------- */
+function renderKpis(){
+  const t = data.totals;
+  const tiles = [
+    ['Pendientes', t.open, 'abiertos o en curso'],
+    ['Fuera de plazo', t.overdue, t.overdue ? '' : 'todo en plazo', t.overdue ? ['var(--critical)', 'Requieren atención'] : null],
+    ['Resueltos', t.resolved_7d, `en 7 días · ${t.reopened} reabiertos`],
+    ['Tiempo medio', fmtH(t.avg_resolution_hours), 'de apertura a resolución'],
+    ['Dentro de plazo', t.sla_met_pct == null ? '—' : t.sla_met_pct + ' %', 'de los tickets resueltos'],
+    ['Satisfacción', t.avg_rating == null ? '—' : `${t.avg_rating.toLocaleString('es-ES')} / 5`, `${t.ratings} valoraciones`],
+    ['Incidentes masivos', t.active_incidents, t.active_incidents ? '' : 'ninguno activo', t.active_incidents ? ['var(--critical)', 'Activos ahora'] : null],
+  ];
+  $('#kpis').innerHTML = tiles.map(([l, v, sub, flag]) => `
+    <div class="glass kpi"><small>${l}</small><b>${v}</b>
+      ${flag ? `<span class="flag"><i style="background:${flag[0]}"></i>${flag[1]}</span>` : `<em>${sub}</em>`}</div>`).join('');
+}
+
+/* ---------- Actividad (columnas agrupadas) ---------- */
+function renderActivity(){
+  const d = data.per_day;
+  const label = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'short', day:'numeric' });
+  if (views.activity === 'table'){
+    $('#activity').innerHTML = `<table><thead><tr><th>Día</th><th class="n">Abiertos</th><th class="n">Resueltos</th></tr></thead><tbody>
+      ${d.map(x => `<tr><td>${label(x.day)}</td><td class="n">${x.created}</td><td class="n">${x.resolved}</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+  const max = Math.max(1, ...d.map(x => Math.max(x.created, x.resolved)));
+  const step = max <= 5 ? 1 : max <= 10 ? 2 : 5, top = Math.ceil(max / step) * step;
+  const lines = [];
+  for (let v = step; v <= top; v += step) lines.push(`<div class="gridline" style="bottom:${v / top * 100}%"><span>${v}</span></div>`);
+  $('#activity').innerHTML = `
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Abiertos</span><span><i style="background:var(--series-2)"></i>Resueltos</span></div>
+    <div class="cols" style="margin-left:22px">${lines.join('')}${d.map(x => `
+      <div class="col" data-tip="<b>${label(x.day)}</b><br><i style='background:var(--series-1)'></i>Abiertos: ${x.created}<br><i style='background:var(--series-2)'></i>Resueltos: ${x.resolved}">
+        <div class="b" style="height:${x.created / top * 100}%;background:var(--series-1)"></div>
+        <div class="b" style="height:${x.resolved / top * 100}%;background:var(--series-2)"></div>
+      </div>`).join('')}</div>
+    <div class="x" style="margin-left:22px">${d.map(x => `<span>${label(x.day)}</span>`).join('')}</div>`;
+}
+
+/* ---------- Prioridad (barras de una serie) ---------- */
+function renderPriority(){
+  const d = data.by_priority;   // ya viene de Crítica a Baja
+  const max = Math.max(1, ...d.map(x => x.open));
+  $('#priority').innerHTML = `<div class="hbars">${d.map(x => `
+    <div class="hb" data-tip="<b>${x.priority}</b><br>${x.open} pendientes · ${x.overdue} fuera de plazo">
+      <span class="lab"><i class="dot" style="background:${PRIO[x.priority]}"></i>${x.priority}</span>
+      <div class="track"><div class="seg" style="width:${x.open / max * 100}%;background:var(--series-1);border-radius:0 4px 4px 0"></div></div>
+      <span class="val"><b>${x.open}</b>${x.overdue ? ` · <span style="color:var(--critical)">${x.overdue} venc.</span>` : ''}</span>
+    </div>`).join('')}</div>
+    <p class="sub" style="margin-top:14px">Plazo de resolución: ${Object.entries(data.sla_hours).map(([p, h]) => `${p} ${h[1]} h`).join(' · ')}</p>`;
+}
+
+/* ---------- Carga del equipo (barras apiladas) ---------- */
+function renderLoad(){
+  const d = data.load;
+  if (views.load === 'table'){
+    $('#load').innerHTML = `<table><thead><tr><th>Técnico</th><th class="n">Abiertos</th><th class="n">En curso</th><th class="n">Fuera de plazo</th><th class="n">Resueltos 7 d</th></tr></thead><tbody>
+      ${d.map(x => `<tr><td>${esc(x.name)}</td><td class="n">${x.open}</td><td class="n">${x.in_progress}</td><td class="n">${x.overdue}</td><td class="n">${x.resolved_7d}</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+  const max = Math.max(1, ...d.map(x => x.open + x.in_progress));
+  $('#load').innerHTML = `
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Abiertos</span><span><i style="background:var(--series-2)"></i>En curso</span></div>
+    <div class="hbars">${d.map(x => {
+      const total = x.open + x.in_progress;
+      return `<div class="hb" data-tip="<b>${esc(x.name)}</b><br><i style='background:var(--series-1)'></i>Abiertos: ${x.open}<br><i style='background:var(--series-2)'></i>En curso: ${x.in_progress}<br>Fuera de plazo: ${x.overdue}<br>Resueltos en 7 días: ${x.resolved_7d}">
+        <span class="lab">${esc(x.name)}</span>
+        <div class="track">
+          ${x.open ? `<div class="seg" style="width:${x.open / max * 100}%;background:var(--series-1);${x.in_progress ? '' : 'border-radius:0 4px 4px 0'}"></div>` : ''}
+          ${x.in_progress ? `<div class="seg" style="width:${x.in_progress / max * 100}%;background:var(--series-2)"></div>` : ''}
+        </div>
+        <span class="val"><b>${total}</b>${x.overdue ? ` · <span style="color:var(--critical)">${x.overdue} venc.</span>` : ''}</span>
+      </div>`; }).join('')}</div>`;
+}
+
+/* ---------- Categoría ---------- */
+function renderCategory(){
+  const d = [...data.by_category].sort((a, b) => b.open - a.open);
+  const max = Math.max(1, ...d.map(x => x.open));
+  $('#category').innerHTML = `<div class="hbars">${d.map(x => `
+    <div class="hb" data-tip="<b>${esc(x.category)}</b><br>${x.open} pendientes · ${x.total} en total">
+      <span class="lab">${esc(x.category)}</span>
+      <div class="track">${x.open ? `<div class="seg" style="width:${x.open / max * 100}%;background:var(--series-1);border-radius:0 4px 4px 0"></div>` : ''}</div>
+      <span class="val"><b>${x.open}</b> / ${x.total}</span>
+    </div>`).join('')}</div>`;
+}
+
+/* ---------- Sin movimiento ---------- */
+function renderStale(){
+  const d = data.stale;
+  if (!d.length){ $('#stale').innerHTML = '<p class="empty">Ningún ticket lleva más de 24 horas parado.</p>'; return; }
+  $('#stale').innerHTML = `<table><thead><tr><th>Ticket</th><th>Título</th><th>Técnico</th><th>Prioridad</th><th class="n">Parado</th><th>Plazo</th></tr></thead><tbody>
+    ${d.map(t => `<tr><td>${t.code}</td><td>${esc(t.title)}</td><td>${esc(t.technician ? t.technician.name : 'Sin asignar')}</td>
+      <td><i class="dot" style="background:${PRIO[t.priority]}"></i> ${t.priority}</td><td class="n">${ago(t.updated_at)}</td>
+      <td>${t.sla.breached ? '<span class="late">Vencido</span>' : 'En plazo'}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- Incidentes y tiempos ---------- */
+function renderIncidents(){
+  const d = data.incidents;
+  $('#incidents').innerHTML = d.length ? d.map(i => `
+    <div class="inc"><span class="dot" style="background:var(--critical);margin-top:6px"></span>
+      <div><b>${i.code} · ${esc(i.title)}</b><small>${i.affected} personas afectadas · lo lleva ${esc(i.technician || 'nadie')} · desde hace ${ago(i.created_at)}</small></div></div>`).join('')
+    : '<p class="empty">Ninguno. Todo tranquilo.</p>';
+}
+
+function renderResTime(){
+  const avg = data.avg_hours_by_priority;
+  $('#restime').innerHTML = `<table><thead><tr><th>Prioridad</th><th class="n">Media real</th><th class="n">Objetivo</th></tr></thead><tbody>
+    ${['Crítica', 'Alta', 'Media', 'Baja'].map(p => {
+      const real = avg[p], goal = data.sla_hours[p][1];
+      return `<tr><td><i class="dot" style="background:${PRIO[p]}"></i> ${p}</td>
+        <td class="n">${real == null ? '—' : real > goal ? `<span class="late">${fmtH(real)}</span>` : fmtH(real)}</td><td class="n">${goal} h</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+$('#logout').onclick = async () => { await fetch('/api/logout', { method:'POST' }); location.replace('/login.html'); };
+</script>
+</body>
+</html>

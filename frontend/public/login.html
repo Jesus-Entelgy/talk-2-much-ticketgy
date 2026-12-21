@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · ticketgy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--sand:#ece2cf;--ink:#1d1a16;--muted:#6b6255;--line:rgba(29,26,22,.14);--glass:rgba(247,242,232,.7);--err:#b3412e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--sand);min-height:100vh;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  #beach{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+  nav{position:fixed;top:0;left:0;right:0;height:72px;display:flex;align-items:center;padding:0 24px;max-width:1080px;margin:0 auto}
+  .mark{font-weight:600;font-size:1.15rem;letter-spacing:-.03em;color:#fff;text-decoration:none;text-shadow:0 1px 12px rgba(0,40,50,.25)}
+  .mark i{font-style:normal;opacity:.55}
+  main{min-height:100vh;display:flex;align-items:flex-end;justify-content:center;padding:44vh 16px 8vh}
+  .card{width:100%;max-width:400px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid rgba(255,255,255,.55);border-radius:22px;padding:32px}
+  h1{font-weight:500;font-size:1.7rem;letter-spacing:-.035em}
+  .sub{color:var(--muted);font-size:.92rem;margin:6px 0 24px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px}
+  .field{margin-bottom:14px}
+  input{width:100%;font:inherit;font-size:.93rem;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.75);color:var(--ink);outline:none}
+  input:focus{border-color:var(--ink)}
+  button{width:100%;margin-top:6px;padding:13px;border-radius:999px;border:0;background:var(--ink);color:var(--sand);font:inherit;font-weight:500;font-size:.93rem;cursor:pointer;transition:opacity .2s}
+  button:hover{opacity:.85}
+  button:disabled{opacity:.5;cursor:wait}
+  .err{color:var(--err);font-size:.85rem;min-height:1.3em;margin-top:12px}
+  .switch{margin-top:18px;font-size:.88rem;color:var(--muted);text-align:center}
+  .switch a{color:var(--ink);cursor:pointer;border-bottom:1px solid var(--ink);text-decoration:none}
+  [hidden]{display:none!important}
+  @media (max-width:520px){main{padding-top:26vh}.card{padding:26px 20px}}
+</style>
+<link rel="stylesheet" href="/theme.css">
+<meta name="theme-color" content="#0a0b0d">
+</head>
+<body>
+<canvas id="beach" aria-hidden="true"></canvas>
+<nav><a href="/" class="mark">ticket<i>gy</i></a></nav>
+
+<main>
+  <div class="card">
+    <!-- Login -->
+    <form id="login">
+      <h1>Hola de nuevo.</h1>
+      <p class="sub">Entra para abrir y seguir tus tickets.</p>
+      <div class="field"><label for="l-email">Email</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" name="password" type="password" autocomplete="current-password" required></div>
+      <button type="submit">Entrar</button>
+      <p class="err" role="alert"></p>
+      <p class="switch">¿No tienes cuenta? <a data-go="register">Crear cuenta</a></p>
+    </form>
+
+    <!-- Registro -->
+    <form id="register" hidden>
+      <h1>Crea tu cuenta.</h1>
+      <p class="sub">Tarda menos que abrir un ticket.</p>
+      <div class="row">
+        <div class="field"><label for="r-first">Nombre</label><input id="r-first" name="first_name" autocomplete="given-name" required></div>
+        <div class="field"><label for="r-last">Apellido</label><input id="r-last" name="last_name" autocomplete="family-name" required></div>
+      </div>
+      <div class="field"><label for="r-email">Email</label><input id="r-email" name="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="r-pass">Contraseña</label><input id="r-pass" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
+      <button type="submit">Crear cuenta</button>
+      <p class="err" role="alert"></p>
+      <p class="switch">¿Ya tienes cuenta? <a data-go="login">Entrar</a></p>
+    </form>
+  </div>
+</main>
+
+<script>
+  const API_BASE = location.hostname === 'localhost'
+    ? 'http://localhost:5173'
+    : 'http://127.0.0.1:5173';
+  const ticketgyFetch = window.fetch.bind(window);
+  window.fetch = (url, options = {}) => {
+    const target = typeof url === 'string' && url.startsWith('/api/')
+      ? API_BASE + url
+      : url;
+    return ticketgyFetch(target, { ...options, credentials: 'include' });
+  };
+</script>
+<script src="beach.js"></script>
+<script>
+  // Si ya hay sesión, directo a la app
+  const home = user => ({ technician: '/tech.html', manager: '/dashboard.html' })[user.role] || '/app.html';
+  fetch('/api/me').then(r => r.ok ? r.json() : null).then(d => { if (d) location.replace(home(d.user)); });
+
+  const forms = { login: document.getElementById('login'), register: document.getElementById('register') };
+  function show(name){
+    for (const k in forms) forms[k].hidden = k !== name;
+    history.replaceState(null, '', name === 'register' ? '#registro' : '#');
+    forms[name].querySelector('input').focus();
+  }
+  document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => show(a.dataset.go)));
+  if (location.hash === '#registro') show('register');
+
+  for (const [name, form] of Object.entries(forms)){
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = form.querySelector('button'), err = form.querySelector('.err');
+      btn.disabled = true; err.textContent = '';
+      try {
+        const res = await fetch('/api/' + name, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form)))
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Algo ha fallado');
+        location.replace(home(data.user));
+      } catch (ex) {
+        err.textContent = ex.message;
+        btn.disabled = false;
+      }
+    });
+  }
+</script>
+</body>
+</html>

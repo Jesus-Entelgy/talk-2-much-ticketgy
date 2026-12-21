@@ -1,0 +1,136 @@
+/* =========================================================
+   ticketgy · tema carbono, minimal
+   Se carga después del estilo de cada página y lo sobrescribe.
+   ========================================================= */
+:root{
+  color-scheme:dark;
+  --sand:#09090b;              /* fondo / texto sobre metal */
+  --ink:#ededef;               /* texto principal */
+  --muted:#8a8f98;
+  --line:rgba(255,255,255,.07);
+  --grid:rgba(255,255,255,.045);
+  --glass:rgba(17,18,21,.82);
+  --glass-2:rgba(255,255,255,.04);
+  --sea:#a3b4c8;               /* acero */
+  --err:#ef7a66;
+  --p-baja:#7fbf75;--p-media:#d8b25a;--p-alta:#ea8a5c;--p-critica:#ec5b50;
+  --series-1:#5b9cf0;--series-2:#f08a4b;
+  --critical:#ec5b50;--good:#5cc85c;
+  --metal:linear-gradient(180deg,#f4f5f7,#d3d6db);
+  --gold:#cfae6c;
+}
+
+body{background:var(--sand);letter-spacing:-.005em}
+::selection{background:rgba(163,180,200,.3);color:#fff}
+*{scrollbar-color:rgba(255,255,255,.12) transparent;scrollbar-width:thin}
+select option{background:#141518;color:var(--ink)}
+
+/* ---------- Marca ---------- */
+.mark{background:linear-gradient(180deg,#ffffff 20%,#a9aeb6);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;font-weight:600!important}
+.mark i{opacity:.5}
+.mark small{-webkit-text-fill-color:#6f747c}
+nav,.head{text-shadow:none!important}
+nav a.link,.linkbtn,.nav-r a,.nav-r{color:var(--muted)!important;text-shadow:none!important}
+nav a.link,.linkbtn,.nav-r a{border-bottom:0!important;transition:color .15s}
+nav a.link:hover,.linkbtn:hover,.nav-r a:hover{color:var(--ink)!important}
+nav{border-bottom:1px solid transparent}
+.head{color:var(--ink)!important}
+.head span{color:var(--muted)}
+
+/* ---------- Superficies ---------- */
+.glass,.chat,.panel,.card{
+  background:var(--glass)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 24px 48px -24px rgba(0,0,0,.7)!important;
+  backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+  border-radius:16px!important;
+}
+
+/* ---------- Botones ---------- */
+.btn,.primary,.send,.card form>button,.seg button.on,.status-btns button.on,.m.user,.tr .user,.new-reply,.preview button,.msg.user{
+  background:var(--metal)!important;color:#0d0e10!important;border:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7)!important;text-shadow:none!important;
+}
+.btn,.primary,.card form>button{border-radius:10px!important;font-weight:500;transition:opacity .15s}
+.btn:hover,.primary:hover:not(:disabled),.send:hover:not(:disabled),.card form>button:hover{opacity:.88}
+.send{border-radius:12px!important}
+.danger{background:var(--p-critica)!important;border-radius:10px!important}
+
+.ghost,.chip,.toggle,.t-actions button,.status-btns button,.attach{
+  background:transparent!important;border:1px solid rgba(255,255,255,.1)!important;
+  color:var(--ink)!important;box-shadow:none!important;border-radius:10px!important;
+}
+.attach{color:var(--muted)!important;border-radius:12px!important}
+.ghost:hover,.chip:hover,.toggle:hover,.t-actions button:hover,.status-btns button:hover:not(.on),.attach:hover{background:rgba(255,255,255,.05)!important;color:#fff!important}
+.status-btns button.on{color:#0d0e10!important}
+.seg,.seg button{border-radius:10px!important}
+.seg button.on{border-radius:8px!important}
+
+/* ---------- Campos ---------- */
+input:not([type=checkbox]),textarea,select{
+  background:rgba(255,255,255,.03)!important;border:1px solid rgba(255,255,255,.09)!important;
+  color:var(--ink)!important;box-shadow:none!important;border-radius:10px!important;
+}
+textarea{border-radius:12px!important}
+input:not([type=checkbox]):focus,textarea:focus,select:focus{border-color:rgba(255,255,255,.28)!important}
+input::placeholder,textarea::placeholder{color:#5d626a}
+
+/* ---------- Landing ---------- */
+.hero{align-items:center!important;padding:120px 0 72px!important}
+.hero h1{font-weight:500}
+h1 span,.hero h1 span{color:#5f646c}
+.msg.bot,.typing,.ticket{background:rgba(255,255,255,.045)!important;border:1px solid var(--line)!important}
+.msg,.ticket,.typing{border-radius:12px!important}
+.label{color:var(--muted)!important;letter-spacing:.14em!important}
+.list div{border-top-color:var(--line)!important}
+.list small{color:var(--muted)}
+section:not([class]){padding:10vh 0!important}
+@media (max-width:860px){.hero{padding-top:110px!important}}
+
+/* ---------- Login ---------- */
+main:has(> .card){align-items:center!important;padding:96px 16px!important}
+
+/* ---------- Chat ---------- */
+.m{border-radius:14px!important}
+.m.user{border-bottom-right-radius:4px!important}
+.m.bot{border-bottom-left-radius:4px!important}
+.m.bot,.typing{background:rgba(255,255,255,.045)!important;border:1px solid var(--line)}
+.m.err{background:rgba(236,91,80,.08)!important}
+.badge{background:transparent!important;border-radius:6px!important}
+.badge.ai{color:var(--muted)!important;border-color:var(--line)!important}
+.notice{background:rgba(255,255,255,.03)!important;border-color:var(--line)!important;border-radius:12px!important}
+.notice .nb,.incident .upd{background:rgba(255,255,255,.04)!important;color:var(--ink)}
+.draft,.incident,.confirm{border-radius:14px!important;box-shadow:none}
+.draft{background:rgba(255,255,255,.03)!important;border-color:var(--line)!important}
+.draft.done{border-color:rgba(255,255,255,.18)!important}
+.draft.done .draft-h span:last-child{color:var(--ink)!important}
+.av{background:#2a2c31!important;color:var(--ink)!important;box-shadow:none}
+.drop-hint{background:rgba(9,9,11,.9)!important;border-radius:16px!important}
+.incident{background:rgba(236,91,80,.06)!important;border-color:rgba(236,91,80,.28)!important}
+.confirm{background:rgba(255,255,255,.03)!important;border-color:var(--line)!important}
+.confirm .ch{color:var(--p-baja)!important}
+.stars button{color:#34363b!important}
+.stars button.on,.stars-static,.rating{color:var(--gold)!important}
+.sys{background:transparent!important;border-color:var(--line)!important}
+.t{border-radius:10px!important}
+
+/* ---------- Panel técnico ---------- */
+.seg{background:rgba(255,255,255,.03)!important;border-color:var(--line)!important}
+.pill,.sla{background:transparent!important;border-radius:6px!important}
+.sla.warn{color:#e8c062!important;border-color:rgba(232,192,98,.35)!important}
+.sla.late{color:#fff!important;background:var(--p-critica)!important}
+.new-reply{border-radius:6px!important}
+.detail .actions,details,.inc-tickets div,.ev .note-body{background:rgba(255,255,255,.025)!important;border-color:var(--line)!important;border-radius:12px!important}
+.ev.internal .note-body{background:rgba(207,174,108,.06)!important;border-color:rgba(207,174,108,.3)!important}
+.ev.internal::before{border-color:var(--gold)!important;background:var(--gold)!important}
+.ev.reply .note-body,.ev.reopened .note-body{background:rgba(255,255,255,.05)!important}
+.tag-int{color:var(--gold)!important;background:rgba(207,174,108,.12)!important;border-radius:6px!important}
+.composer.is-internal textarea{border-color:rgba(207,174,108,.5)!important;background:rgba(207,174,108,.04)!important}
+.internal-toggle input{accent-color:var(--gold)}
+.shots a{background:#000!important}
+.inc,.banner{background:rgba(236,91,80,.06)!important;border-color:rgba(236,91,80,.26)!important;border-radius:12px!important}
+
+/* ---------- Dashboard ---------- */
+#tip{background:#f1f2f4!important;color:#0d0e10!important;border-radius:8px!important;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
