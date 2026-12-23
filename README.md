@@ -270,6 +270,7 @@ Las rutas están implementadas en `backend/server.py`. Las rutas protegidas requ
 | `POST` | `/api/chat`                 | Enviar mensaje al chat                        |
 | `GET`  | `/api/tickets`              | Listar tickets del empleado                   |
 | `POST` | `/api/tickets`              | Crear ticket a partir de un borrador          |
+| `POST` | `/api/integrations/foundry/tickets` | Crear ticket desde Foundry (token Bearer de integración) |
 | `GET`  | `/api/notifications`        | Consultar novedades no vistas                 |
 | `POST` | `/api/notifications/seen`   | Marcar novedades como vistas                  |
 | `POST` | `/api/tickets/{id}/reply`   | Responder al técnico                          |
