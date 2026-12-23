@@ -15,6 +15,8 @@ Usuario
   POST /api/chat                 {message: texto | [texto + captura]}  -> respuesta IA + borrador
   GET  /api/tickets              tickets del usuario con su historial
   POST /api/tickets              {ticket, messages}  -> abre y autoasigna el ticket
+  POST /api/integrations/foundry/tickets
+                                  {ticket, messages}  -> integración Foundry (Bearer token)
   GET  /api/notifications        novedades no vistas (estado, notas, reasignaciones)
   POST /api/notifications/seen   {ids: [...]}
   POST /api/tickets/<id>/reply   {body}  responde al técnico
@@ -524,6 +526,21 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return user
 
+    def require_foundry_webhook(self):
+        expected = os.environ.get("FOUNDRY_WEBHOOK_TOKEN", "")
+        if len(expected) < 32:
+            print("FOUNDRY_WEBHOOK_TOKEN debe configurarse con al menos 32 caracteres.",
+                  file=sys.stderr)
+            self.send_json(503, {"error": "Integración Foundry no configurada"})
+            return False
+
+        scheme, separator, supplied = self.headers.get("Authorization", "").partition(" ")
+        if (not separator or scheme.lower() != "bearer"
+                or not hmac.compare_digest(supplied, expected)):
+            self.send_json(401, {"error": "Credencial de integración no válida"})
+            return False
+        return True
+
     # Enrutado
     GET_ROUTES = [
         (r"/api/me", "me"),
@@ -543,6 +560,7 @@ class Handler(BaseHTTPRequestHandler):
         (r"/api/logout", "logout"),
         (r"/api/chat", "chat"),
         (r"/api/tickets", "create_ticket"),
+        (r"/api/integrations/foundry/tickets", "foundry_create_ticket"),
         (r"/api/notifications/seen", "notifications_seen"),
         (r"/api/conversation/reset", "reset_conversation"),
         (r"/api/tickets/(\d+)/reply", "user_reply"),
@@ -818,8 +836,60 @@ class Handler(BaseHTTPRequestHandler):
         with db() as conn:
             conv = active_conversation(conn, user["id"])
         messages = (json.loads(conv["messages"]) if conv else clean_messages(data.get("messages"))) or []
-        transcript, images = split_images(messages)
         incident_id = data.get("incident_id") if isinstance(data.get("incident_id"), int) else None
+        return self._persist_ticket(user["id"], ticket, messages, incident_id, conv)
+
+    def foundry_create_ticket(self):
+        if not self.require_foundry_webhook():
+            return
+
+        data = self.read_json()
+        if not isinstance(data, dict):
+            return self.send_json(400, {"error": "Petición no válida"})
+        if os.environ.get("FOUNDRY_WEBHOOK_DEBUG", "").strip().lower() in (
+                "1", "true", "yes", "on"):
+            print("Webhook Foundry recibido:\n{}".format(
+                json.dumps(data, ensure_ascii=False, indent=2)),
+                file=sys.stderr, flush=True)
+            print("Webhook Foundry recibido (plano): {}".format(
+                json.dumps(data, ensure_ascii=False, separators=(",", ":"))),
+                file=sys.stderr, flush=True)
+            print("Webhook Foundry ticket recibido: {}".format(
+                data.get("ticket")),
+                file=sys.stderr, flush=True)
+        validation_errors = []
+        ticket = clean_ticket(data.get("ticket"), validation_errors)
+        if not ticket:
+            print("Webhook Foundry rechazado (400): {}".format(
+                "; ".join(validation_errors)), file=sys.stderr, flush=True)
+            return self.send_json(400, {"error": "Ticket incompleto"})
+
+        owner_email = os.environ.get("FOUNDRY_TICKET_USER_EMAIL", "").strip().lower()
+        if not owner_email:
+            print("FOUNDRY_TICKET_USER_EMAIL debe apuntar a una cuenta de servicio existente.",
+                  file=sys.stderr)
+            return self.send_json(503, {"error": "Solicitante de integración no configurado"})
+        with db() as conn:
+            owner = conn.execute(
+                "SELECT id FROM users WHERE email = ? AND role = 'user'", (owner_email,)
+            ).fetchone()
+        if not owner:
+            print("FOUNDRY_TICKET_USER_EMAIL no coincide con una cuenta de usuario existente.",
+                  file=sys.stderr)
+            return self.send_json(503, {"error": "Solicitante de integración no configurado"})
+
+        raw_messages = data.get("messages")
+        if raw_messages in (None, []):
+            messages = []
+        else:
+            messages = clean_messages(raw_messages)
+            if messages is None:
+                return self.send_json(400, {"error": "Historial de mensajes no válido"})
+        incident_id = data.get("incident_id") if isinstance(data.get("incident_id"), int) else None
+        return self._persist_ticket(owner["id"], ticket, messages, incident_id)
+
+    def _persist_ticket(self, user_id, ticket, messages, incident_id, conversation=None):
+        transcript, images = split_images(messages)
         with db() as conn:
             # Bloqueo de escritura: dos tickets simultáneos no ven la misma carga de trabajo
             conn.execute("BEGIN IMMEDIATE")
@@ -829,14 +899,14 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO tickets (user_id, title, summary, category, priority, impact, "
                 "affected_system, error_message, started_at, steps_tried, transcript, technician_id) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (user["id"], ticket["title"], ticket["summary"], ticket["category"],
+                (user_id, ticket["title"], ticket["summary"], ticket["category"],
                  ticket["priority"], ticket["impact"], ticket["affected_system"],
                  ticket["error_message"], ticket["started_at"],
                  json.dumps(ticket["steps_tried"], ensure_ascii=False),
                  json.dumps(transcript, ensure_ascii=False), technician_id),
             )
             tid = cur.lastrowid
-            add_event(conn, tid, "created", actor_user_id=user["id"], seen=1)
+            add_event(conn, tid, "created", actor_user_id=user_id, seen=1)
             if technician_id:
                 add_event(conn, tid, "assigned", technician_name(conn, technician_id), seen=1)
             for media_type, blob in images:
@@ -844,9 +914,9 @@ class Handler(BaseHTTPRequestHandler):
                              (tid, media_type, blob))
             if incident:
                 link_to_incident(conn, tid, incident, notify=False)
-            if conv:
+            if conversation:
                 conn.execute("UPDATE conversations SET status = 'closed', ticket_id = ?, updated_at = ? WHERE id = ?",
-                             (tid, now_iso(), conv["id"]))
+                             (tid, now_iso(), conversation["id"]))
         if not incident:
             detect_incident(tid)       # puede unirlo a un incidente o crear uno nuevo
         with db() as conn:
@@ -1228,20 +1298,31 @@ def split_images(messages):
     return transcript, images
 
 
-def clean_ticket(raw):
+def clean_ticket(raw, errors=None):
     if not isinstance(raw, dict):
+        if errors is not None:
+            errors.append("ticket debe ser un objeto JSON")
         return None
     t = {}
+    invalid = False
     for k in ("title", "summary", "affected_system", "error_message", "started_at"):
         v = str(raw.get(k, "")).strip()
         if not v:
-            return None
+            invalid = True
+            if errors is not None:
+                errors.append("{} es obligatorio".format(k))
+            continue
         t[k] = v[:4000]
-    t["title"] = t["title"][:120]
     for k, allowed in (("category", ai.CATEGORIES), ("priority", ai.PRIORITIES), ("impact", ai.IMPACTS)):
         if raw.get(k) not in allowed:
-            return None
+            invalid = True
+            if errors is not None:
+                errors.append("{} debe ser uno de: {}".format(k, ", ".join(allowed)))
+            continue
         t[k] = raw[k]
+    if invalid:
+        return None
+    t["title"] = t["title"][:120]
     steps = raw.get("steps_tried", [])
     t["steps_tried"] = [str(s)[:500] for s in steps][:20] if isinstance(steps, list) else []
     return t
